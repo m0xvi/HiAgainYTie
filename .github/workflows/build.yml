@@ -38,11 +38,15 @@ jobs:
           set -ex
           {
             mkdir -p "$ANDROID_HOME/cmdline-tools"
-            CMDLINE_URL="https://dl.google.com/android/repository/commandline-tools-linux-11076708_latest.zip"
+            BASE="https://dl.google.com/android/repository"
+            curl -fsSL --max-time 60 -o /tmp/repo.xml "$BASE/repository2-3.xml"
+            REL=$(grep -oE 'commandline-tools-linux-[0-9]+_latest\.zip' /tmp/repo.xml | head -1)
+            [ -z "$REL" ] && REL="commandline-tools-linux-11076708_latest.zip"
+            CMDLINE_URL="$BASE/$REL"
             echo "Downloading command-line tools: $CMDLINE_URL"
             curl -fsSL --max-time 300 -o /tmp/cmdtools.zip "$CMDLINE_URL"
             echo "downloaded zip size: $(wc -c < /tmp/cmdtools.zip)"
-            test -s /tmp/cmdtools.zip || { echo "cmdtools.zip is empty — download failed"; exit 1; }
+            test -s /tmp/cmdtools.zip || { echo "cmdtools.zip is empty — download failed (404?)"; exit 1; }
             unzip -q /tmp/cmdtools.zip -d "$ANDROID_HOME/cmdline-tools"
             mv "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
             export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
