@@ -34,26 +34,42 @@ jobs:
           cache: gradle
 
       - name: Install Android SDK (cmdline-tools, platform, NDK r27, CMake)
+        continue-on-error: true
         run: |
-          set -e
-          mkdir -p "$ANDROID_HOME/cmdline-tools"
-          CMDLINE_URL=$(curl -fsSL https://dl.google.com/android/repository/repository2-3.xml \
-            | grep -oP 'https://dl.google.com/android/repository/commandline-tools-linux-[0-9]+_latest.zip' | head -1)
-          [ -z "$CMDLINE_URL" ] && CMDLINE_URL="https://dl.google.com/android/repository/commandline-tools-linux-11076708_latest.zip"
-          echo "Command-line tools: $CMDLINE_URL"
-          curl -fsSL "$CMDLINE_URL" -o /tmp/cmdtools.zip
-          unzip -q /tmp/cmdtools.zip -d "$ANDROID_HOME/cmdline-tools"
-          mv "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
-          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
-          yes | sdkmanager --licenses >/dev/null || true
-          sdkmanager \
-            "platform-tools" \
-            "platforms;android-36" \
-            "build-tools;36.0.0" \
-            "ndk;27.0.12077973" \
-            "cmake;3.22.1"
-          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
-          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          set -x
+          {
+            mkdir -p "$ANDROID_HOME/cmdline-tools"
+            echo "ANDROID_HOME=$ANDROID_HOME"
+            echo "JAVA_HOME=$JAVA_HOME"
+            echo "--- fetching repository2-3.xml ---"
+            CMDLINE_URL=$(curl -fsSL --max-time 60 https://dl.google.com/android/repository/repository2-3.xml \
+              | grep -oP 'https://dl.google.com/android/repository/commandline-tools-linux-[0-9]+_latest.zip' | head -1)
+            echo "Extracted CMDLINE_URL=$CMDLINE_URL"
+            [ -z "$CMDLINE_URL" ] && CMDLINE_URL="https://dl.google.com/android/repository/commandline-tools-linux-11076708_latest.zip"
+            echo "Using CMDLINE_URL=$CMDLINE_URL"
+            curl -fsSL --max-time 240 "$CMDLINE_URL" -o /tmp/cmdtools.zip
+            echo "downloaded zip size: $(wc -c < /tmp/cmdtools.zip 2>/dev/null)"
+            unzip -q /tmp/cmdtools.zip -d "$ANDROID_HOME/cmdline-tools"
+            mv "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
+            export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+            yes | sdkmanager --licenses >/dev/null || true
+            sdkmanager \
+              "platform-tools" \
+              "platforms;android-36" \
+              "build-tools;36.0.0" \
+              "ndk;27.0.12077973" \
+              "cmake;3.22.1"
+            echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+            echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          } 2>&1 | tee /tmp/sdk_install.log
+
+      - name: Upload SDK install log (diagnostics)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sdk-install-log
+          path: /tmp/sdk_install.log
+          if-no-files-found: warn
 
       - name: Make Gradlew executable
         run: chmod +x gradlew
