@@ -1,0 +1,2774 @@
+Источник: https://redirector.googlevideo.com/report_mapping?di=no (через: —)
+Ошибка: напрямую: SocketTimeoutException: Read timed out; через прокси с текущей стратегией: SocketTimeoutException: Read timed out
+
+# HiAgainYTie — отчёт «Подбор стратегий» (формат v2)
+# time: 2026-11-28T19:00:15+0200
+# timezone: Europe/Kaliningrad
+# app_version: 1.8.0-Mod-debug
+# device: samsung SM-S938B
+# android: 17 (API 37)
+# operator_name: beeline
+# operator_mccmnc: 25099
+# sim_operator: Beeline
+# roaming: false
+# network: cellular
+# metered: true
+# link_down_kbps: 41285
+# link_up_kbps: 8827
+# interface: rmnet_data0
+# dns_servers: 188.65.243.250
+# ipv6: false
+# private_dns_active: false
+# private_dns_server: —
+# app_mode: vpn
+# cmd_enabled: true
+# dns_ip: 1.1.1.1
+# ipv6_enable: false
+# started: 2026-11-28T18:33:24+0200
+# finished: 2026-11-28T18:59:55+0200
+# settings: requests=3, timeout_s=6, concurrency=8, delay_s=2, sni=google.com, baseline=true, shuffle=true, shuffle_seed=1795883604754, controls=true, control_cmd=-o1 -r-5+se -a1, final_top=5, skip_broken=false, strategies_total=28, strategies_planned=31, sites_total=34, user_commands=true, domain_lists=[Googlevideo, Runet, Youtube]
+# hosts dead (0): 
+# hosts canary (7): gosuslugi.ru, ya.ru, vk.com, rutube.ru, googleapis.com, jnn-pa.googleapis.com, googleusercontent.com
+# hosts blocked (27): rr1---sn-4axm-n8vs.googlevideo.com, rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com, rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com, rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com, rr4---sn-q4flrnsl.googlevideo.com, rr10---sn-gvnuxaxjvh-304z.googlevideo.com, rr1---sn-8ph2xajvh-5xge.googlevideo.com, rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com, rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com, rr2---sn-q4fl6ndl.googlevideo.com, rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com, rr4---sn-jvhnu5g-c35d.googlevideo.com, rr1---sn-q4fl6n6y.googlevideo.com, rr1---sn-xguxaxjvh-gufl.googlevideo.com, redirector.googlevideo.com, sberbank.ru, ozon.ru, youtu.be, youtube.com, i.ytimg.com, i9.ytimg.com, yt3.ggpht.com, yt4.ggpht.com, signaler-pa.youtube.com, youtubei.googleapis.com, manifest.googlevideo.com, yt3.googleusercontent.com
+# drift: Контроль стабилен (84% → 84% → 85%)
+-------------
+-d1 -s1+s -s3+s -s6+s -s9+s -s12+s -s15+s -s20+s -s30+s -a1
+# kind=final verdict=TOP blocked=72/81 hosts=24/27 ci=80-94% canary=21/21 hosts=7/7 ttfb=409ms order=33 duration=19428ms warmup=ok errors=tls-handshake:3,timeout:3,other:3
+
+rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com - 3/3
+#   rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com: blocked ttfb=206ms http=404
+rr1---sn-4axm-n8vs.googlevideo.com - 3/3
+#   rr1---sn-4axm-n8vs.googlevideo.com: blocked ttfb=230ms http=404
+rr10---sn-gvnuxaxjvh-304z.googlevideo.com - 3/3
+#   rr10---sn-gvnuxaxjvh-304z.googlevideo.com: blocked ttfb=333ms http=404
+rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com - 3/3
+#   rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com: blocked ttfb=361ms http=404
+rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com - 3/3
+#   rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com: blocked ttfb=471ms http=404
+rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com - 3/3
+#   rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com: blocked ttfb=322ms http=404
+rr4---sn-jvhnu5g-c35d.googlevideo.com - 3/3
+#   rr4---sn-jvhnu5g-c35d.googlevideo.com: blocked ttfb=239ms http=404
+rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com - 3/3
+#   rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com: blocked ttfb=628ms http=404
+rr4---sn-q4flrnsl.googlevideo.com - 3/3
+#   rr4---sn-q4flrnsl.googlevideo.com: blocked ttfb=696ms http=404
+rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com - 3/3
+#   rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com: blocked ttfb=344ms http=404
+rr1---sn-xguxaxjvh-gufl.googlevideo.com - 3/3
+#   rr1---sn-xguxaxjvh-gufl.googlevideo.com: blocked ttfb=304ms http=404
+gosuslugi.ru - 3/3
+#   gosuslugi.ru: canary ttfb=242ms http=200
+redirector.googlevideo.com - 3/3
+#   redirector.googlevideo.com: blocked ttfb=356ms http=404
+rr2---sn-q4fl6ndl.googlevideo.com - 3/3
+#   rr2---sn-q4fl6ndl.googlevideo.com: blocked ttfb=738ms http=404
+sberbank.ru - 0/3
+#   sberbank.ru: blocked tls-handshake:3
+rutube.ru - 3/3
+#   rutube.ru: canary ttfb=285ms http=200
+rr1---sn-q4fl6n6y.googlevideo.com - 3/3
+#   rr1---sn-q4fl6n6y.googlevideo.com: blocked ttfb=714ms http=404
+i.ytimg.com - 3/3
+#   i.ytimg.com: blocked ttfb=294ms http=404
+i9.ytimg.com - 3/3
+#   i9.ytimg.com: blocked ttfb=210ms http=404
+vk.com - 3/3
+#   vk.com: canary ttfb=595ms http=200
+yt3.ggpht.com - 3/3
+#   yt3.ggpht.com: blocked ttfb=229ms http=400
+ya.ru - 3/3
+#   ya.ru: canary ttfb=603ms http=200
+yt4.ggpht.com - 3/3
+#   yt4.ggpht.com: blocked ttfb=272ms http=400
+jnn-pa.googleapis.com - 3/3
+#   jnn-pa.googleapis.com: canary ttfb=227ms http=404
+googleusercontent.com - 3/3
+#   googleusercontent.com: canary ttfb=290ms http=404
+yt3.googleusercontent.com - 3/3
+#   yt3.googleusercontent.com: blocked ttfb=279ms http=400
+youtube.com - 3/3
+#   youtube.com: blocked ttfb=768ms http=200
+youtubei.googleapis.com - 3/3
+#   youtubei.googleapis.com: blocked ttfb=320ms http=405
+googleapis.com - 3/3
+#   googleapis.com: canary ttfb=358ms http=404
+youtu.be - 3/3
+#   youtu.be: blocked ttfb=1065ms http=200
+manifest.googlevideo.com - 3/3
+#   manifest.googlevideo.com: blocked ttfb=349ms http=404
+signaler-pa.youtube.com - 3/3
+#   signaler-pa.youtube.com: blocked ttfb=368ms http=404
+rr1---sn-8ph2xajvh-5xge.googlevideo.com - 0/3
+#   rr1---sn-8ph2xajvh-5xge.googlevideo.com: blocked timeout:3
+ozon.ru - 0/3
+#   ozon.ru: blocked other:3
+
+93/102
+-------------
+-d1 -s1+s -s3+s -s6+s -s9+s -s12+s -s15+s -s20+s -s30+s -a1
+# kind=strategy verdict=TOP blocked=72/81 hosts=24/27 ci=80-94% canary=21/21 hosts=7/7 ttfb=412ms order=30 duration=19574ms warmup=ok errors=tls-handshake:3,timeout:3,other:3
+
+rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com - 3/3
+#   rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com: blocked ttfb=270ms http=404
+rr1---sn-4axm-n8vs.googlevideo.com - 3/3
+#   rr1---sn-4axm-n8vs.googlevideo.com: blocked ttfb=314ms http=404
+rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com - 3/3
+#   rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com: blocked ttfb=370ms http=404
+rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com - 3/3
+#   rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com: blocked ttfb=409ms http=404
+rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com - 3/3
+#   rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com: blocked ttfb=500ms http=404
+rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com - 3/3
+#   rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com: blocked ttfb=269ms http=404
+rr10---sn-gvnuxaxjvh-304z.googlevideo.com - 3/3
+#   rr10---sn-gvnuxaxjvh-304z.googlevideo.com: blocked ttfb=309ms http=404
+rr4---sn-jvhnu5g-c35d.googlevideo.com - 3/3
+#   rr4---sn-jvhnu5g-c35d.googlevideo.com: blocked ttfb=223ms http=404
+rr4---sn-q4flrnsl.googlevideo.com - 3/3
+#   rr4---sn-q4flrnsl.googlevideo.com: blocked ttfb=710ms http=404
+rr2---sn-q4fl6ndl.googlevideo.com - 3/3
+#   rr2---sn-q4fl6ndl.googlevideo.com: blocked ttfb=724ms http=404
+gosuslugi.ru - 3/3
+#   gosuslugi.ru: canary ttfb=248ms http=200
+sberbank.ru - 0/3
+#   sberbank.ru: blocked tls-handshake:3
+rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com - 3/3
+#   rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com: blocked ttfb=574ms http=404
+redirector.googlevideo.com - 3/3
+#   redirector.googlevideo.com: blocked ttfb=341ms http=404
+rr1---sn-q4fl6n6y.googlevideo.com - 3/3
+#   rr1---sn-q4fl6n6y.googlevideo.com: blocked ttfb=728ms http=404
+vk.com - 3/3
+#   vk.com: canary ttfb=619ms http=200
+ya.ru - 3/3
+#   ya.ru: canary ttfb=595ms http=200
+rutube.ru - 3/3
+#   rutube.ru: canary ttfb=292ms http=200
+i.ytimg.com - 3/3
+#   i.ytimg.com: blocked ttfb=233ms http=404
+i9.ytimg.com - 3/3
+#   i9.ytimg.com: blocked ttfb=229ms http=404
+yt3.ggpht.com - 3/3
+#   yt3.ggpht.com: blocked ttfb=237ms http=400
+yt4.ggpht.com - 3/3
+#   yt4.ggpht.com: blocked ttfb=253ms http=400
+jnn-pa.googleapis.com - 3/3
+#   jnn-pa.googleapis.com: canary ttfb=225ms http=404
+googleapis.com - 3/3
+#   googleapis.com: canary ttfb=357ms http=404
+googleusercontent.com - 3/3
+#   googleusercontent.com: canary ttfb=260ms http=404
+signaler-pa.youtube.com - 3/3
+#   signaler-pa.youtube.com: blocked ttfb=366ms http=404
+youtubei.googleapis.com - 3/3
+#   youtubei.googleapis.com: blocked ttfb=319ms http=405
+rr1---sn-xguxaxjvh-gufl.googlevideo.com - 3/3
+#   rr1---sn-xguxaxjvh-gufl.googlevideo.com: blocked ttfb=281ms http=404
+youtube.com - 3/3
+#   youtube.com: blocked ttfb=888ms http=200
+youtu.be - 3/3
+#   youtu.be: blocked ttfb=1008ms http=200
+manifest.googlevideo.com - 3/3
+#   manifest.googlevideo.com: blocked ttfb=366ms http=404
+yt3.googleusercontent.com - 3/3
+#   yt3.googleusercontent.com: blocked ttfb=248ms http=400
+rr1---sn-8ph2xajvh-5xge.googlevideo.com - 0/3
+#   rr1---sn-8ph2xajvh-5xge.googlevideo.com: blocked timeout:3
+ozon.ru - 0/3
+#   ozon.ru: blocked other:3
+
+93/102
+-------------
+-d1 -s1:10:2+s -a1
+# kind=final verdict=TOP blocked=72/81 hosts=24/27 ci=80-94% canary=21/21 hosts=7/7 ttfb=446ms order=37 duration=20489ms warmup=ok errors=tls-handshake:3,timeout:3,other:3
+
+rr1---sn-4axm-n8vs.googlevideo.com - 3/3
+#   rr1---sn-4axm-n8vs.googlevideo.com: blocked ttfb=224ms http=404
+rr10---sn-gvnuxaxjvh-304z.googlevideo.com - 3/3
+#   rr10---sn-gvnuxaxjvh-304z.googlevideo.com: blocked ttfb=310ms http=404
+rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com - 3/3
+#   rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com: blocked ttfb=314ms http=404
+rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com - 3/3
+#   rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com: blocked ttfb=360ms http=404
+rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com - 3/3
+#   rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com: blocked ttfb=465ms http=404
+rr4---sn-jvhnu5g-c35d.googlevideo.com - 3/3
+#   rr4---sn-jvhnu5g-c35d.googlevideo.com: blocked ttfb=235ms http=404
+rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com - 3/3
+#   rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com: blocked ttfb=571ms http=404
+rr4---sn-q4flrnsl.googlevideo.com - 3/3
+#   rr4---sn-q4flrnsl.googlevideo.com: blocked ttfb=683ms http=404
+gosuslugi.ru - 3/3
+#   gosuslugi.ru: canary ttfb=273ms http=200
+redirector.googlevideo.com - 3/3
+#   redirector.googlevideo.com: blocked ttfb=360ms http=404
+rr2---sn-q4fl6ndl.googlevideo.com - 3/3
+#   rr2---sn-q4fl6ndl.googlevideo.com: blocked ttfb=727ms http=404
+sberbank.ru - 0/3
+#   sberbank.ru: blocked tls-handshake:3
+rr1---sn-q4fl6n6y.googlevideo.com - 3/3
+#   rr1---sn-q4fl6n6y.googlevideo.com: blocked ttfb=710ms http=404
+vk.com - 3/3
+#   vk.com: canary ttfb=582ms http=200
+ya.ru - 3/3
+#   ya.ru: canary ttfb=648ms http=200
+rutube.ru - 3/3
+#   rutube.ru: canary ttfb=320ms http=200
+rr1---sn-xguxaxjvh-gufl.googlevideo.com - 3/3
+#   rr1---sn-xguxaxjvh-gufl.googlevideo.com: blocked ttfb=1166ms http=404
+i.ytimg.com - 3/3
+#   i.ytimg.com: blocked ttfb=256ms http=404
+i9.ytimg.com - 3/3
+#   i9.ytimg.com: blocked ttfb=241ms http=404
+yt3.ggpht.com - 3/3
+#   yt3.ggpht.com: blocked ttfb=262ms http=400
+yt4.ggpht.com - 3/3
+#   yt4.ggpht.com: blocked ttfb=301ms http=400
+jnn-pa.googleapis.com - 3/3
+#   jnn-pa.googleapis.com: canary ttfb=244ms http=404
+googleapis.com - 3/3
+#   googleapis.com: canary ttfb=375ms http=404
+googleusercontent.com - 3/3
+#   googleusercontent.com: canary ttfb=271ms http=404
+youtubei.googleapis.com - 3/3
+#   youtubei.googleapis.com: blocked ttfb=332ms http=405
+yt3.googleusercontent.com - 3/3
+#   yt3.googleusercontent.com: blocked ttfb=272ms http=400
+youtube.com - 3/3
+#   youtube.com: blocked ttfb=1001ms http=200
+signaler-pa.youtube.com - 3/3
+#   signaler-pa.youtube.com: blocked ttfb=384ms http=404
+youtu.be - 3/3
+#   youtu.be: blocked ttfb=1084ms http=200
+manifest.googlevideo.com - 3/3
+#   manifest.googlevideo.com: blocked ttfb=363ms http=404
+rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com - 3/3
+#   rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com: blocked ttfb=214ms http=404
+rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com - 3/3
+#   rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com: blocked ttfb=271ms http=404
+rr1---sn-8ph2xajvh-5xge.googlevideo.com - 0/3
+#   rr1---sn-8ph2xajvh-5xge.googlevideo.com: blocked timeout:3
+ozon.ru - 0/3
+#   ozon.ru: blocked other:3
+
+93/102
+-------------
+-o3 -a1
+# kind=strategy verdict=TOP blocked=72/81 hosts=24/27 ci=80-94% canary=18/21 hosts=6/7 ttfb=346ms order=25 duration=17126ms warmup=fail errors=rst:3,eof:3,timeout:1,refused:1,unreach:1,other:3
+
+rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com - 3/3
+#   rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com: blocked ttfb=165ms http=404
+rr1---sn-4axm-n8vs.googlevideo.com - 3/3
+#   rr1---sn-4axm-n8vs.googlevideo.com: blocked ttfb=168ms http=404
+rr10---sn-gvnuxaxjvh-304z.googlevideo.com - 3/3
+#   rr10---sn-gvnuxaxjvh-304z.googlevideo.com: blocked ttfb=225ms http=404
+rr1---sn-8ph2xajvh-5xge.googlevideo.com - 3/3
+#   rr1---sn-8ph2xajvh-5xge.googlevideo.com: blocked ttfb=258ms http=404
+rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com - 3/3
+#   rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com: blocked ttfb=353ms http=404
+rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com - 3/3
+#   rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com: blocked ttfb=205ms http=404
+rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com - 3/3
+#   rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com: blocked ttfb=224ms http=404
+rr4---sn-jvhnu5g-c35d.googlevideo.com - 3/3
+#   rr4---sn-jvhnu5g-c35d.googlevideo.com: blocked ttfb=180ms http=404
+rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com - 3/3
+#   rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com: blocked ttfb=452ms http=404
+rr4---sn-q4flrnsl.googlevideo.com - 3/3
+#   rr4---sn-q4flrnsl.googlevideo.com: blocked ttfb=550ms http=404
+rr2---sn-q4fl6ndl.googlevideo.com - 3/3
+#   rr2---sn-q4fl6ndl.googlevideo.com: blocked ttfb=555ms http=404
+gosuslugi.ru - 0/3
+#   gosuslugi.ru: canary rst:3
+redirector.googlevideo.com - 3/3
+#   redirector.googlevideo.com: blocked ttfb=271ms http=404
+rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com - 3/3
+#   rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com: blocked ttfb=259ms http=404
+sberbank.ru - 0/3
+#   sberbank.ru: blocked eof:3
+rr1---sn-q4fl6n6y.googlevideo.com - 3/3
+#   rr1---sn-q4fl6n6y.googlevideo.com: blocked ttfb=530ms http=404
+i.ytimg.com - 3/3
+#   i.ytimg.com: blocked ttfb=233ms http=404
+ya.ru - 3/3
+#   ya.ru: canary ttfb=486ms http=200
+rutube.ru - 3/3
+#   rutube.ru: canary ttfb=278ms http=200
+vk.com - 3/3
+#   vk.com: canary ttfb=504ms http=200
+i9.ytimg.com - 3/3
+#   i9.ytimg.com: blocked ttfb=226ms http=404
+yt4.ggpht.com - 3/3
+#   yt4.ggpht.com: blocked ttfb=219ms http=400
+yt3.ggpht.com - 3/3
+#   yt3.ggpht.com: blocked ttfb=275ms http=400
+jnn-pa.googleapis.com - 3/3
+#   jnn-pa.googleapis.com: canary ttfb=212ms http=404
+googleapis.com - 3/3
+#   googleapis.com: canary ttfb=321ms http=404
+googleusercontent.com - 3/3
+#   googleusercontent.com: canary ttfb=243ms http=404
+signaler-pa.youtube.com - 3/3
+#   signaler-pa.youtube.com: blocked ttfb=345ms http=404
+youtubei.googleapis.com - 3/3
+#   youtubei.googleapis.com: blocked ttfb=332ms http=405
+manifest.googlevideo.com - 3/3
+#   manifest.googlevideo.com: blocked ttfb=379ms http=404
+yt3.googleusercontent.com - 3/3
+#   yt3.googleusercontent.com: blocked ttfb=243ms http=400
+youtu.be - 3/3
+#   youtu.be: blocked ttfb=893ms http=200
+youtube.com - 3/3
+#   youtube.com: blocked ttfb=788ms http=200
+rr1---sn-xguxaxjvh-gufl.googlevideo.com - 0/3
+#   rr1---sn-xguxaxjvh-gufl.googlevideo.com: blocked timeout:1,refused:1,unreach:1
+ozon.ru - 0/3
+#   ozon.ru: blocked other:3
+
+90/102
+-------------
+-d1 -s1:8:3+s -r-5+se -a1
+# kind=strategy verdict=TOP blocked=72/81 hosts=24/27 ci=80-94% canary=18/21 hosts=6/7 ttfb=531ms order=8 duration=25289ms warmup=fail errors=rst:3,eof:3,timeout:3,other:3
+
+rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com - 3/3
+#   rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com: blocked ttfb=240ms http=404
+rr1---sn-4axm-n8vs.googlevideo.com - 3/3
+#   rr1---sn-4axm-n8vs.googlevideo.com: blocked ttfb=265ms http=404
+rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com - 3/3
+#   rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com: blocked ttfb=332ms http=404
+rr10---sn-gvnuxaxjvh-304z.googlevideo.com - 3/3
+#   rr10---sn-gvnuxaxjvh-304z.googlevideo.com: blocked ttfb=357ms http=404
+rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com - 3/3
+#   rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com: blocked ttfb=568ms http=404
+rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com - 3/3
+#   rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com: blocked ttfb=410ms http=404
+rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com - 3/3
+#   rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com: blocked ttfb=321ms http=404
+rr4---sn-jvhnu5g-c35d.googlevideo.com - 3/3
+#   rr4---sn-jvhnu5g-c35d.googlevideo.com: blocked ttfb=300ms http=404
+rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com - 3/3
+#   rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com: blocked ttfb=667ms http=404
+gosuslugi.ru - 0/3
+#   gosuslugi.ru: canary rst:3
+rr4---sn-q4flrnsl.googlevideo.com - 3/3
+#   rr4---sn-q4flrnsl.googlevideo.com: blocked ttfb=960ms http=404
+rr2---sn-q4fl6ndl.googlevideo.com - 3/3
+#   rr2---sn-q4fl6ndl.googlevideo.com: blocked ttfb=884ms http=404
+redirector.googlevideo.com - 3/3
+#   redirector.googlevideo.com: blocked ttfb=526ms http=404
+sberbank.ru - 0/3
+#   sberbank.ru: blocked eof:3
+yt3.ggpht.com - 3/3
+#   yt3.ggpht.com: blocked ttfb=409ms http=400
+rr1---sn-q4fl6n6y.googlevideo.com - 3/3
+#   rr1---sn-q4fl6n6y.googlevideo.com: blocked ttfb=831ms http=404
+ya.ru - 3/3
+#   ya.ru: canary ttfb=678ms http=200
+vk.com - 3/3
+#   vk.com: canary ttfb=663ms http=200
+i.ytimg.com - 3/3
+#   i.ytimg.com: blocked ttfb=332ms http=404
+rr1---sn-xguxaxjvh-gufl.googlevideo.com - 3/3
+#   rr1---sn-xguxaxjvh-gufl.googlevideo.com: blocked ttfb=1168ms http=404
+rutube.ru - 3/3
+#   rutube.ru: canary ttfb=452ms http=200
+i9.ytimg.com - 3/3
+#   i9.ytimg.com: blocked ttfb=296ms http=404
+yt4.ggpht.com - 3/3
+#   yt4.ggpht.com: blocked ttfb=310ms http=400
+googleapis.com - 3/3
+#   googleapis.com: canary ttfb=384ms http=404
+googleusercontent.com - 3/3
+#   googleusercontent.com: canary ttfb=321ms http=404
+jnn-pa.googleapis.com - 3/3
+#   jnn-pa.googleapis.com: canary ttfb=335ms http=404
+signaler-pa.youtube.com - 3/3
+#   signaler-pa.youtube.com: blocked ttfb=383ms http=404
+yt3.googleusercontent.com - 3/3
+#   yt3.googleusercontent.com: blocked ttfb=351ms http=400
+manifest.googlevideo.com - 3/3
+#   manifest.googlevideo.com: blocked ttfb=435ms http=404
+youtubei.googleapis.com - 3/3
+#   youtubei.googleapis.com: blocked ttfb=382ms http=405
+youtube.com - 3/3
+#   youtube.com: blocked ttfb=1005ms http=200
+youtu.be - 3/3
+#   youtu.be: blocked ttfb=1377ms http=200
+rr1---sn-8ph2xajvh-5xge.googlevideo.com - 0/3
+#   rr1---sn-8ph2xajvh-5xge.googlevideo.com: blocked timeout:3
+ozon.ru - 0/3
+#   ozon.ru: blocked other:3
+
+90/102
+-------------
+-o1+s -d3+s -a1
+# kind=strategy verdict=TOP blocked=72/81 hosts=24/27 ci=80-94% canary=18/21 hosts=6/7 ttfb=552ms order=22 duration=28925ms warmup=fail errors=tls-handshake:3,unreach:1,timeout:5,other:3
+
+rr1---sn-4axm-n8vs.googlevideo.com - 3/3
+#   rr1---sn-4axm-n8vs.googlevideo.com: blocked ttfb=255ms http=404
+rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com - 3/3
+#   rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com: blocked ttfb=320ms http=404
+rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com - 3/3
+#   rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com: blocked ttfb=347ms http=404
+rr10---sn-gvnuxaxjvh-304z.googlevideo.com - 3/3
+#   rr10---sn-gvnuxaxjvh-304z.googlevideo.com: blocked ttfb=351ms http=404
+rr1---sn-8ph2xajvh-5xge.googlevideo.com - 3/3
+#   rr1---sn-8ph2xajvh-5xge.googlevideo.com: blocked ttfb=381ms http=404
+rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com - 3/3
+#   rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com: blocked ttfb=509ms http=404
+rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com - 3/3
+#   rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com: blocked ttfb=641ms http=404
+rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com - 3/3
+#   rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com: blocked ttfb=297ms http=404
+rr4---sn-jvhnu5g-c35d.googlevideo.com - 3/3
+#   rr4---sn-jvhnu5g-c35d.googlevideo.com: blocked ttfb=320ms http=404
+rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com - 3/3
+#   rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com: blocked ttfb=445ms http=404
+rr4---sn-q4flrnsl.googlevideo.com - 3/3
+#   rr4---sn-q4flrnsl.googlevideo.com: blocked ttfb=756ms http=404
+redirector.googlevideo.com - 3/3
+#   redirector.googlevideo.com: blocked ttfb=263ms http=404
+sberbank.ru - 0/3
+#   sberbank.ru: blocked tls-handshake:3
+rr2---sn-q4fl6ndl.googlevideo.com - 3/3
+#   rr2---sn-q4fl6ndl.googlevideo.com: blocked ttfb=748ms http=404
+rr1---sn-q4fl6n6y.googlevideo.com - 3/3
+#   rr1---sn-q4fl6n6y.googlevideo.com: blocked ttfb=1036ms http=404
+vk.com - 3/3
+#   vk.com: canary ttfb=796ms http=200
+rutube.ru - 3/3
+#   rutube.ru: canary ttfb=605ms http=200
+ya.ru - 3/3
+#   ya.ru: canary ttfb=742ms http=200
+i.ytimg.com - 3/3
+#   i.ytimg.com: blocked ttfb=438ms http=404
+i9.ytimg.com - 3/3
+#   i9.ytimg.com: blocked ttfb=479ms http=404
+yt3.ggpht.com - 3/3
+#   yt3.ggpht.com: blocked ttfb=363ms http=400
+yt4.ggpht.com - 3/3
+#   yt4.ggpht.com: blocked ttfb=476ms http=400
+jnn-pa.googleapis.com - 3/3
+#   jnn-pa.googleapis.com: canary ttfb=413ms http=404
+googleapis.com - 3/3
+#   googleapis.com: canary ttfb=541ms http=404
+googleusercontent.com - 3/3
+#   googleusercontent.com: canary ttfb=432ms http=404
+youtube.com - 3/3
+#   youtube.com: blocked ttfb=1105ms http=200
+signaler-pa.youtube.com - 3/3
+#   signaler-pa.youtube.com: blocked ttfb=508ms http=404
+youtubei.googleapis.com - 3/3
+#   youtubei.googleapis.com: blocked ttfb=478ms http=405
+youtu.be - 3/3
+#   youtu.be: blocked ttfb=1745ms http=200
+yt3.googleusercontent.com - 3/3
+#   yt3.googleusercontent.com: blocked ttfb=350ms http=400
+manifest.googlevideo.com - 3/3
+#   manifest.googlevideo.com: blocked ttfb=430ms http=404
+rr1---sn-xguxaxjvh-gufl.googlevideo.com - 0/3
+#   rr1---sn-xguxaxjvh-gufl.googlevideo.com: blocked unreach:1,timeout:2
+gosuslugi.ru - 0/3
+#   gosuslugi.ru: canary timeout:3
+ozon.ru - 0/3
+#   ozon.ru: blocked other:3
+
+90/102
+-------------
+-d1 -s1:10:2+s -a1
+# kind=strategy verdict=TOP blocked=71/81 hosts=24/27 ci=79-93% canary=21/21 hosts=7/7 ttfb=519ms order=6 duration=25145ms warmup=ok errors=tls-handshake:3,timeout:4,other:3
+
+rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com - 3/3
+#   rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com: blocked ttfb=220ms http=404
+rr1---sn-4axm-n8vs.googlevideo.com - 3/3
+#   rr1---sn-4axm-n8vs.googlevideo.com: blocked ttfb=234ms http=404
+rr10---sn-gvnuxaxjvh-304z.googlevideo.com - 3/3
+#   rr10---sn-gvnuxaxjvh-304z.googlevideo.com: blocked ttfb=348ms http=404
+rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com - 3/3
+#   rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com: blocked ttfb=407ms http=404
+rr4---sn-jvhnu5g-c35d.googlevideo.com - 3/3
+#   rr4---sn-jvhnu5g-c35d.googlevideo.com: blocked ttfb=243ms http=404
+rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com - 3/3
+#   rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com: blocked ttfb=527ms http=404
+rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com - 3/3
+#   rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com: blocked ttfb=308ms http=404
+rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com - 3/3
+#   rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com: blocked ttfb=573ms http=404
+rr2---sn-q4fl6ndl.googlevideo.com - 3/3
+#   rr2---sn-q4fl6ndl.googlevideo.com: blocked ttfb=750ms http=404
+rr4---sn-q4flrnsl.googlevideo.com - 3/3
+#   rr4---sn-q4flrnsl.googlevideo.com: blocked ttfb=751ms http=404
+gosuslugi.ru - 3/3
+#   gosuslugi.ru: canary ttfb=301ms http=200
+redirector.googlevideo.com - 3/3
+#   redirector.googlevideo.com: blocked ttfb=379ms http=404
+sberbank.ru - 0/3
+#   sberbank.ru: blocked tls-handshake:3
+rr1---sn-q4fl6n6y.googlevideo.com - 3/3
+#   rr1---sn-q4fl6n6y.googlevideo.com: blocked ttfb=747ms http=404
+rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com - 3/3
+#   rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com: blocked ttfb=463ms http=404
+ya.ru - 3/3
+#   ya.ru: canary ttfb=712ms http=200
+vk.com - 3/3
+#   vk.com: canary ttfb=877ms http=200
+rutube.ru - 3/3
+#   rutube.ru: canary ttfb=401ms http=200
+i.ytimg.com - 3/3
+#   i.ytimg.com: blocked ttfb=327ms http=404
+i9.ytimg.com - 3/3
+#   i9.ytimg.com: blocked ttfb=289ms http=404
+yt4.ggpht.com - 3/3
+#   yt4.ggpht.com: blocked ttfb=461ms http=400
+yt3.ggpht.com - 3/3
+#   yt3.ggpht.com: blocked ttfb=544ms http=400
+googleapis.com - 3/3
+#   googleapis.com: canary ttfb=531ms http=404
+jnn-pa.googleapis.com - 3/3
+#   jnn-pa.googleapis.com: canary ttfb=270ms http=404
+googleusercontent.com - 3/3
+#   googleusercontent.com: canary ttfb=374ms http=404
+signaler-pa.youtube.com - 3/3
+#   signaler-pa.youtube.com: blocked ttfb=450ms http=404
+youtubei.googleapis.com - 3/3
+#   youtubei.googleapis.com: blocked ttfb=440ms http=405
+manifest.googlevideo.com - 3/3
+#   manifest.googlevideo.com: blocked ttfb=384ms http=404
+youtube.com - 3/3
+#   youtube.com: blocked ttfb=1099ms http=200
+yt3.googleusercontent.com - 3/3
+#   yt3.googleusercontent.com: blocked ttfb=307ms http=400
+youtu.be - 3/3
+#   youtu.be: blocked ttfb=1604ms http=200
+rr1---sn-xguxaxjvh-gufl.googlevideo.com - 2/3
+#   rr1---sn-xguxaxjvh-gufl.googlevideo.com: blocked ttfb=911ms http=404 timeout:1
+rr1---sn-8ph2xajvh-5xge.googlevideo.com - 0/3
+#   rr1---sn-8ph2xajvh-5xge.googlevideo.com: blocked timeout:3
+ozon.ru - 0/3
+#   ozon.ru: blocked other:3
+
+92/102
+-------------
+-d1 -s1:16:1+s -a1
+# kind=strategy verdict=TOP blocked=71/81 hosts=24/27 ci=79-93% canary=21/21 hosts=7/7 ttfb=626ms order=3 duration=32120ms warmup=ok errors=tls-handshake:3,refused:1,timeout:3,other:3
+
+rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com - 3/3
+#   rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com: blocked ttfb=294ms http=404
+rr1---sn-4axm-n8vs.googlevideo.com - 3/3
+#   rr1---sn-4axm-n8vs.googlevideo.com: blocked ttfb=320ms http=404
+rr10---sn-gvnuxaxjvh-304z.googlevideo.com - 3/3
+#   rr10---sn-gvnuxaxjvh-304z.googlevideo.com: blocked ttfb=429ms http=404
+rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com - 3/3
+#   rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com: blocked ttfb=446ms http=404
+rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com - 3/3
+#   rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com: blocked ttfb=594ms http=404
+rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com - 3/3
+#   rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com: blocked ttfb=357ms http=404
+rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com - 3/3
+#   rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com: blocked ttfb=719ms http=404
+rr4---sn-jvhnu5g-c35d.googlevideo.com - 3/3
+#   rr4---sn-jvhnu5g-c35d.googlevideo.com: blocked ttfb=390ms http=404
+rr4---sn-q4flrnsl.googlevideo.com - 3/3
+#   rr4---sn-q4flrnsl.googlevideo.com: blocked ttfb=824ms http=404
+gosuslugi.ru - 3/3
+#   gosuslugi.ru: canary ttfb=330ms http=200
+redirector.googlevideo.com - 3/3
+#   redirector.googlevideo.com: blocked ttfb=478ms http=404
+rr2---sn-q4fl6ndl.googlevideo.com - 3/3
+#   rr2---sn-q4fl6ndl.googlevideo.com: blocked ttfb=900ms http=404
+rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com - 3/3
+#   rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com: blocked ttfb=391ms http=404
+rr1---sn-q4fl6n6y.googlevideo.com - 3/3
+#   rr1---sn-q4fl6n6y.googlevideo.com: blocked ttfb=926ms http=404
+sberbank.ru - 0/3
+#   sberbank.ru: blocked tls-handshake:3
+ya.ru - 3/3
+#   ya.ru: canary ttfb=721ms http=200
+rutube.ru - 3/3
+#   rutube.ru: canary ttfb=379ms http=200
+vk.com - 3/3
+#   vk.com: canary ttfb=761ms http=200
+i9.ytimg.com - 3/3
+#   i9.ytimg.com: blocked ttfb=343ms http=404
+i.ytimg.com - 3/3
+#   i.ytimg.com: blocked ttfb=371ms http=404
+yt3.ggpht.com - 3/3
+#   yt3.ggpht.com: blocked ttfb=451ms http=400
+yt4.ggpht.com - 3/3
+#   yt4.ggpht.com: blocked ttfb=401ms http=400
+googleapis.com - 3/3
+#   googleapis.com: canary ttfb=486ms http=404
+youtube.com - 3/3
+#   youtube.com: blocked ttfb=1072ms http=200
+signaler-pa.youtube.com - 3/3
+#   signaler-pa.youtube.com: blocked ttfb=540ms http=404
+youtubei.googleapis.com - 3/3
+#   youtubei.googleapis.com: blocked ttfb=476ms http=405
+youtu.be - 3/3
+#   youtu.be: blocked ttfb=1464ms http=200
+yt3.googleusercontent.com - 3/3
+#   yt3.googleusercontent.com: blocked ttfb=426ms http=400
+jnn-pa.googleapis.com - 3/3
+#   jnn-pa.googleapis.com: canary ttfb=326ms http=404
+googleusercontent.com - 3/3
+#   googleusercontent.com: canary ttfb=430ms http=404
+manifest.googlevideo.com - 3/3
+#   manifest.googlevideo.com: blocked ttfb=439ms http=404
+rr1---sn-xguxaxjvh-gufl.googlevideo.com - 2/3
+#   rr1---sn-xguxaxjvh-gufl.googlevideo.com: blocked ttfb=4066ms http=404 refused:1
+rr1---sn-8ph2xajvh-5xge.googlevideo.com - 0/3
+#   rr1---sn-8ph2xajvh-5xge.googlevideo.com: blocked timeout:3
+ozon.ru - 0/3
+#   ozon.ru: blocked other:3
+
+92/102
+-------------
+-T3 -o1 -a1 -At,r,s,c -d1 -s1+s -s3+s -s6+s -s9+s -s12+s -s15+s -s20+s -s30+s -a1
+# kind=strategy verdict=TOP blocked=71/81 hosts=24/27 ci=79-93% canary=21/21 hosts=7/7 ttfb=1340ms order=19 duration=29502ms warmup=ok errors=timeout:4,tls-handshake:3,other:3
+# lint: ℹ️ 1 авто-групп(ы) (-A): при 1 запросе на хост и «тихом» дропе ТСПУ (без RST) триггеры t/r/s/c могут не сработать; оценивать ≥3 запросами или с -T
+
+rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com - 3/3
+#   rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com: blocked ttfb=1526ms http=404
+rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com - 3/3
+#   rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com: blocked ttfb=1726ms http=404
+rr1---sn-4axm-n8vs.googlevideo.com - 3/3
+#   rr1---sn-4axm-n8vs.googlevideo.com: blocked ttfb=1813ms http=404
+rr10---sn-gvnuxaxjvh-304z.googlevideo.com - 3/3
+#   rr10---sn-gvnuxaxjvh-304z.googlevideo.com: blocked ttfb=1918ms http=404
+rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com - 3/3
+#   rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com: blocked ttfb=2045ms http=404
+rr4---sn-q4flrnsl.googlevideo.com - 3/3
+#   rr4---sn-q4flrnsl.googlevideo.com: blocked ttfb=2105ms http=404
+rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com - 3/3
+#   rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com: blocked ttfb=2192ms http=404
+rr4---sn-jvhnu5g-c35d.googlevideo.com - 3/3
+#   rr4---sn-jvhnu5g-c35d.googlevideo.com: blocked ttfb=1469ms http=404
+gosuslugi.ru - 3/3
+#   gosuslugi.ru: canary ttfb=305ms http=200
+redirector.googlevideo.com - 3/3
+#   redirector.googlevideo.com: blocked ttfb=1527ms http=404
+rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com - 3/3
+#   rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com: blocked ttfb=2041ms http=404
+rr2---sn-q4fl6ndl.googlevideo.com - 3/3
+#   rr2---sn-q4fl6ndl.googlevideo.com: blocked ttfb=2318ms http=404
+rr1---sn-xguxaxjvh-gufl.googlevideo.com - 3/3
+#   rr1---sn-xguxaxjvh-gufl.googlevideo.com: blocked ttfb=1863ms http=404
+rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com - 2/3
+#   rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com: blocked ttfb=291ms http=404 timeout:1
+sberbank.ru - 0/3
+#   sberbank.ru: blocked tls-handshake:3
+vk.com - 3/3
+#   vk.com: canary ttfb=569ms http=200
+i.ytimg.com - 3/3
+#   i.ytimg.com: blocked ttfb=323ms http=404
+rr1---sn-q4fl6n6y.googlevideo.com - 3/3
+#   rr1---sn-q4fl6n6y.googlevideo.com: blocked ttfb=2329ms http=404
+ya.ru - 3/3
+#   ya.ru: canary ttfb=564ms http=200
+i9.ytimg.com - 3/3
+#   i9.ytimg.com: blocked ttfb=344ms http=404
+rutube.ru - 3/3
+#   rutube.ru: canary ttfb=384ms http=200
+yt4.ggpht.com - 3/3
+#   yt4.ggpht.com: blocked ttfb=347ms http=400
+yt3.ggpht.com - 3/3
+#   yt3.ggpht.com: blocked ttfb=414ms http=400
+jnn-pa.googleapis.com - 3/3
+#   jnn-pa.googleapis.com: canary ttfb=239ms http=404
+googleusercontent.com - 3/3
+#   googleusercontent.com: canary ttfb=222ms http=404
+googleapis.com - 3/3
+#   googleapis.com: canary ttfb=337ms http=404
+yt3.googleusercontent.com - 3/3
+#   yt3.googleusercontent.com: blocked ttfb=245ms http=400
+rr1---sn-8ph2xajvh-5xge.googlevideo.com - 0/3
+#   rr1---sn-8ph2xajvh-5xge.googlevideo.com: blocked timeout:3
+signaler-pa.youtube.com - 3/3
+#   signaler-pa.youtube.com: blocked ttfb=1623ms http=404
+manifest.googlevideo.com - 3/3
+#   manifest.googlevideo.com: blocked ttfb=1563ms http=404
+youtubei.googleapis.com - 3/3
+#   youtubei.googleapis.com: blocked ttfb=1530ms http=405
+youtube.com - 3/3
+#   youtube.com: blocked ttfb=3318ms http=200
+youtu.be - 3/3
+#   youtu.be: blocked ttfb=3698ms http=200
+ozon.ru - 0/3
+#   ozon.ru: blocked other:3
+
+92/102
+-------------
+-d1 -s1:8:3+s -a1
+# kind=strategy verdict=TOP blocked=70/81 hosts=24/27 ci=77-92% canary=21/21 hosts=7/7 ttfb=537ms order=10 duration=25696ms warmup=ok errors=tls-handshake:3,timeout:4,unreach:1,other:3
+
+rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com - 3/3
+#   rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com: blocked ttfb=205ms http=404
+rr1---sn-4axm-n8vs.googlevideo.com - 3/3
+#   rr1---sn-4axm-n8vs.googlevideo.com: blocked ttfb=238ms http=404
+rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com - 3/3
+#   rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com: blocked ttfb=316ms http=404
+rr10---sn-gvnuxaxjvh-304z.googlevideo.com - 3/3
+#   rr10---sn-gvnuxaxjvh-304z.googlevideo.com: blocked ttfb=317ms http=404
+rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com - 3/3
+#   rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com: blocked ttfb=390ms http=404
+rr4---sn-jvhnu5g-c35d.googlevideo.com - 3/3
+#   rr4---sn-jvhnu5g-c35d.googlevideo.com: blocked ttfb=230ms http=404
+rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com - 3/3
+#   rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com: blocked ttfb=292ms http=404
+rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com - 3/3
+#   rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com: blocked ttfb=465ms http=404
+rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com - 3/3
+#   rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com: blocked ttfb=706ms http=404
+rr4---sn-q4flrnsl.googlevideo.com - 3/3
+#   rr4---sn-q4flrnsl.googlevideo.com: blocked ttfb=712ms http=404
+gosuslugi.ru - 3/3
+#   gosuslugi.ru: canary ttfb=327ms http=200
+redirector.googlevideo.com - 3/3
+#   redirector.googlevideo.com: blocked ttfb=478ms http=404
+rr2---sn-q4fl6ndl.googlevideo.com - 3/3
+#   rr2---sn-q4fl6ndl.googlevideo.com: blocked ttfb=798ms http=404
+sberbank.ru - 0/3
+#   sberbank.ru: blocked tls-handshake:3
+rr1---sn-q4fl6n6y.googlevideo.com - 3/3
+#   rr1---sn-q4fl6n6y.googlevideo.com: blocked ttfb=860ms http=404
+vk.com - 3/3
+#   vk.com: canary ttfb=742ms http=200
+ya.ru - 3/3
+#   ya.ru: canary ttfb=748ms http=200
+rutube.ru - 3/3
+#   rutube.ru: canary ttfb=577ms http=200
+i.ytimg.com - 3/3
+#   i.ytimg.com: blocked ttfb=441ms http=404
+i9.ytimg.com - 3/3
+#   i9.ytimg.com: blocked ttfb=512ms http=404
+yt3.ggpht.com - 3/3
+#   yt3.ggpht.com: blocked ttfb=459ms http=400
+yt4.ggpht.com - 3/3
+#   yt4.ggpht.com: blocked ttfb=372ms http=400
+googleapis.com - 3/3
+#   googleapis.com: canary ttfb=621ms http=404
+googleusercontent.com - 3/3
+#   googleusercontent.com: canary ttfb=341ms http=404
+jnn-pa.googleapis.com - 3/3
+#   jnn-pa.googleapis.com: canary ttfb=330ms http=404
+signaler-pa.youtube.com - 3/3
+#   signaler-pa.youtube.com: blocked ttfb=492ms http=404
+youtubei.googleapis.com - 3/3
+#   youtubei.googleapis.com: blocked ttfb=439ms http=405
+youtu.be - 3/3
+#   youtu.be: blocked ttfb=1620ms http=200
+youtube.com - 3/3
+#   youtube.com: blocked ttfb=1376ms http=200
+yt3.googleusercontent.com - 3/3
+#   yt3.googleusercontent.com: blocked ttfb=339ms http=400
+manifest.googlevideo.com - 3/3
+#   manifest.googlevideo.com: blocked ttfb=447ms http=404
+rr1---sn-xguxaxjvh-gufl.googlevideo.com - 1/3
+#   rr1---sn-xguxaxjvh-gufl.googlevideo.com: blocked ttfb=323ms http=404 timeout:1,unreach:1
+rr1---sn-8ph2xajvh-5xge.googlevideo.com - 0/3
+#   rr1---sn-8ph2xajvh-5xge.googlevideo.com: blocked timeout:3
+ozon.ru - 0/3
+#   ozon.ru: blocked other:3
+
+91/102
+-------------
+-d1 -s1:8:3+s -r-5+se -a1
+# kind=final verdict=TOP blocked=70/81 hosts=24/27 ci=77-92% canary=18/21 hosts=6/7 ttfb=401ms order=35 duration=19510ms warmup=fail errors=rst:3,eof:3,refused:2,timeout:3,other:3
+
+rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com - 3/3
+#   rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com: blocked ttfb=195ms http=404
+rr1---sn-4axm-n8vs.googlevideo.com - 3/3
+#   rr1---sn-4axm-n8vs.googlevideo.com: blocked ttfb=221ms http=404
+rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com - 3/3
+#   rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com: blocked ttfb=283ms http=404
+rr10---sn-gvnuxaxjvh-304z.googlevideo.com - 3/3
+#   rr10---sn-gvnuxaxjvh-304z.googlevideo.com: blocked ttfb=299ms http=404
+rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com - 3/3
+#   rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com: blocked ttfb=440ms http=404
+rr4---sn-jvhnu5g-c35d.googlevideo.com - 3/3
+#   rr4---sn-jvhnu5g-c35d.googlevideo.com: blocked ttfb=213ms http=404
+rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com - 3/3
+#   rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com: blocked ttfb=540ms http=404
+rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com - 3/3
+#   rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com: blocked ttfb=267ms http=404
+rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com - 3/3
+#   rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com: blocked ttfb=432ms http=404
+rr4---sn-q4flrnsl.googlevideo.com - 3/3
+#   rr4---sn-q4flrnsl.googlevideo.com: blocked ttfb=680ms http=404
+gosuslugi.ru - 0/3
+#   gosuslugi.ru: canary rst:3
+redirector.googlevideo.com - 3/3
+#   redirector.googlevideo.com: blocked ttfb=324ms http=404
+rr2---sn-q4fl6ndl.googlevideo.com - 3/3
+#   rr2---sn-q4fl6ndl.googlevideo.com: blocked ttfb=669ms http=404
+sberbank.ru - 0/3
+#   sberbank.ru: blocked eof:3
+rr1---sn-q4fl6n6y.googlevideo.com - 3/3
+#   rr1---sn-q4fl6n6y.googlevideo.com: blocked ttfb=676ms http=404
+vk.com - 3/3
+#   vk.com: canary ttfb=548ms http=200
+rutube.ru - 3/3
+#   rutube.ru: canary ttfb=278ms http=200
+rr1---sn-xguxaxjvh-gufl.googlevideo.com - 1/3
+#   rr1---sn-xguxaxjvh-gufl.googlevideo.com: blocked ttfb=265ms http=404 refused:2
+ya.ru - 3/3
+#   ya.ru: canary ttfb=571ms http=200
+i.ytimg.com - 3/3
+#   i.ytimg.com: blocked ttfb=239ms http=404
+i9.ytimg.com - 3/3
+#   i9.ytimg.com: blocked ttfb=213ms http=404
+yt3.ggpht.com - 3/3
+#   yt3.ggpht.com: blocked ttfb=248ms http=400
+yt4.ggpht.com - 3/3
+#   yt4.ggpht.com: blocked ttfb=262ms http=400
+googleusercontent.com - 3/3
+#   googleusercontent.com: canary ttfb=273ms http=404
+googleapis.com - 3/3
+#   googleapis.com: canary ttfb=354ms http=404
+jnn-pa.googleapis.com - 3/3
+#   jnn-pa.googleapis.com: canary ttfb=236ms http=404
+signaler-pa.youtube.com - 3/3
+#   signaler-pa.youtube.com: blocked ttfb=362ms http=404
+youtubei.googleapis.com - 3/3
+#   youtubei.googleapis.com: blocked ttfb=337ms http=405
+yt3.googleusercontent.com - 3/3
+#   yt3.googleusercontent.com: blocked ttfb=269ms http=400
+manifest.googlevideo.com - 3/3
+#   manifest.googlevideo.com: blocked ttfb=363ms http=404
+youtube.com - 3/3
+#   youtube.com: blocked ttfb=862ms http=200
+youtu.be - 3/3
+#   youtu.be: blocked ttfb=1035ms http=200
+rr1---sn-8ph2xajvh-5xge.googlevideo.com - 0/3
+#   rr1---sn-8ph2xajvh-5xge.googlevideo.com: blocked timeout:3
+ozon.ru - 0/3
+#   ozon.ru: blocked other:3
+
+88/102
+-------------
+-o1 -r-5+se -a1
+# kind=control verdict=OK blocked=68/81 hosts=23/27 ci=74-90% canary=18/21 hosts=6/7 ttfb=399ms order=17 duration=23906ms warmup=fail errors=rst:3,eof:3,unreach:1,timeout:6,other:3
+
+rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com - 3/3
+#   rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com: blocked ttfb=167ms http=404
+rr1---sn-4axm-n8vs.googlevideo.com - 3/3
+#   rr1---sn-4axm-n8vs.googlevideo.com: blocked ttfb=182ms http=404
+rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com - 3/3
+#   rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com: blocked ttfb=250ms http=404
+rr10---sn-gvnuxaxjvh-304z.googlevideo.com - 3/3
+#   rr10---sn-gvnuxaxjvh-304z.googlevideo.com: blocked ttfb=254ms http=404
+rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com - 3/3
+#   rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com: blocked ttfb=413ms http=404
+rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com - 3/3
+#   rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com: blocked ttfb=506ms http=404
+rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com - 3/3
+#   rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com: blocked ttfb=384ms http=404
+rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com - 3/3
+#   rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com: blocked ttfb=319ms http=404
+rr4---sn-q4flrnsl.googlevideo.com - 3/3
+#   rr4---sn-q4flrnsl.googlevideo.com: blocked ttfb=578ms http=404
+rr4---sn-jvhnu5g-c35d.googlevideo.com - 3/3
+#   rr4---sn-jvhnu5g-c35d.googlevideo.com: blocked ttfb=327ms http=404
+gosuslugi.ru - 0/3
+#   gosuslugi.ru: canary rst:3
+rr2---sn-q4fl6ndl.googlevideo.com - 3/3
+#   rr2---sn-q4fl6ndl.googlevideo.com: blocked ttfb=605ms http=404
+redirector.googlevideo.com - 3/3
+#   redirector.googlevideo.com: blocked ttfb=262ms http=404
+sberbank.ru - 0/3
+#   sberbank.ru: blocked eof:3
+vk.com - 3/3
+#   vk.com: canary ttfb=576ms http=200
+ya.ru - 3/3
+#   ya.ru: canary ttfb=471ms http=200
+rr1---sn-q4fl6n6y.googlevideo.com - 3/3
+#   rr1---sn-q4fl6n6y.googlevideo.com: blocked ttfb=893ms http=404
+rutube.ru - 3/3
+#   rutube.ru: canary ttfb=319ms http=200
+i.ytimg.com - 3/3
+#   i.ytimg.com: blocked ttfb=278ms http=404
+i9.ytimg.com - 3/3
+#   i9.ytimg.com: blocked ttfb=243ms http=404
+yt3.ggpht.com - 3/3
+#   yt3.ggpht.com: blocked ttfb=286ms http=400
+rr1---sn-xguxaxjvh-gufl.googlevideo.com - 2/3
+#   rr1---sn-xguxaxjvh-gufl.googlevideo.com: blocked ttfb=267ms http=404 unreach:1
+yt4.ggpht.com - 3/3
+#   yt4.ggpht.com: blocked ttfb=254ms http=400
+jnn-pa.googleapis.com - 3/3
+#   jnn-pa.googleapis.com: canary ttfb=247ms http=404
+googleapis.com - 3/3
+#   googleapis.com: canary ttfb=379ms http=404
+googleusercontent.com - 3/3
+#   googleusercontent.com: canary ttfb=298ms http=404
+signaler-pa.youtube.com - 3/3
+#   signaler-pa.youtube.com: blocked ttfb=392ms http=404
+youtube.com - 3/3
+#   youtube.com: blocked ttfb=752ms http=200
+youtu.be - 3/3
+#   youtu.be: blocked ttfb=1036ms http=200
+yt3.googleusercontent.com - 3/3
+#   yt3.googleusercontent.com: blocked ttfb=251ms http=400
+manifest.googlevideo.com - 3/3
+#   manifest.googlevideo.com: blocked ttfb=335ms http=404
+rr1---sn-8ph2xajvh-5xge.googlevideo.com - 0/3
+#   rr1---sn-8ph2xajvh-5xge.googlevideo.com: blocked timeout:3
+ozon.ru - 0/3
+#   ozon.ru: blocked other:3
+youtubei.googleapis.com - 0/3
+#   youtubei.googleapis.com: blocked timeout:3
+
+86/102
+-------------
+-o1 -a1 -At,r,s,c -d1 -s1+s -s3+s -s6+s -s9+s -s12+s -s15+s -s20+s -s30+s -a1
+# kind=strategy verdict=OK blocked=48/81 hosts=23/27 ci=48-69% canary=20/21 hosts=7/7 ttfb=976ms order=18 duration=42042ms warmup=ok errors=timeout:29,tls-handshake:2,unreach:1,other:2
+# lint: ℹ️ 1 авто-групп(ы) (-A): при 1 запросе на хост и «тихом» дропе ТСПУ (без RST) триггеры t/r/s/c могут не сработать; оценивать ≥3 запросами или с -T
+
+rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com - 2/3
+#   rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com: blocked ttfb=648ms http=404 timeout:1
+rr1---sn-4axm-n8vs.googlevideo.com - 2/3
+#   rr1---sn-4axm-n8vs.googlevideo.com: blocked ttfb=648ms http=404 timeout:1
+rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com - 2/3
+#   rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com: blocked ttfb=661ms http=404 timeout:1
+rr10---sn-gvnuxaxjvh-304z.googlevideo.com - 2/3
+#   rr10---sn-gvnuxaxjvh-304z.googlevideo.com: blocked ttfb=693ms http=404 timeout:1
+rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com - 2/3
+#   rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com: blocked ttfb=727ms http=404 timeout:1
+rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com - 2/3
+#   rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com: blocked ttfb=807ms http=404 timeout:1
+rr2---sn-q4fl6ndl.googlevideo.com - 2/3
+#   rr2---sn-q4fl6ndl.googlevideo.com: blocked ttfb=987ms http=404 timeout:1
+gosuslugi.ru - 3/3
+#   gosuslugi.ru: canary ttfb=304ms http=200
+ya.ru - 3/3
+#   ya.ru: canary ttfb=1256ms http=200
+redirector.googlevideo.com - 2/3
+#   redirector.googlevideo.com: blocked ttfb=803ms http=404 timeout:1
+rr4---sn-jvhnu5g-c35d.googlevideo.com - 2/3
+#   rr4---sn-jvhnu5g-c35d.googlevideo.com: blocked ttfb=978ms http=404 timeout:1
+rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com - 2/3
+#   rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com: blocked ttfb=1105ms http=404 timeout:1
+rr1---sn-8ph2xajvh-5xge.googlevideo.com - 0/3
+#   rr1---sn-8ph2xajvh-5xge.googlevideo.com: blocked timeout:3
+sberbank.ru - 0/3
+#   sberbank.ru: blocked timeout:1,tls-handshake:2
+vk.com - 2/3
+#   vk.com: canary ttfb=3402ms http=200 timeout:1
+rr1---sn-q4fl6n6y.googlevideo.com - 1/3
+#   rr1---sn-q4fl6n6y.googlevideo.com: blocked ttfb=6037ms http=404 timeout:2
+rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com - 0/3
+#   rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com: blocked timeout:3
+i.ytimg.com - 3/3
+#   i.ytimg.com: blocked ttfb=307ms http=404
+i9.ytimg.com - 3/3
+#   i9.ytimg.com: blocked ttfb=303ms http=404
+rr1---sn-xguxaxjvh-gufl.googlevideo.com - 1/3
+#   rr1---sn-xguxaxjvh-gufl.googlevideo.com: blocked ttfb=11354ms http=404 timeout:1,unreach:1
+rutube.ru - 3/3
+#   rutube.ru: canary ttfb=2615ms http=200
+yt4.ggpht.com - 3/3
+#   yt4.ggpht.com: blocked ttfb=239ms http=400
+jnn-pa.googleapis.com - 3/3
+#   jnn-pa.googleapis.com: canary ttfb=220ms http=404
+yt3.ggpht.com - 3/3
+#   yt3.ggpht.com: blocked ttfb=286ms http=400
+googleapis.com - 3/3
+#   googleapis.com: canary ttfb=310ms http=404
+googleusercontent.com - 3/3
+#   googleusercontent.com: canary ttfb=274ms http=404
+yt3.googleusercontent.com - 3/3
+#   yt3.googleusercontent.com: blocked ttfb=232ms http=400
+signaler-pa.youtube.com - 2/3
+#   signaler-pa.youtube.com: blocked ttfb=485ms http=404 timeout:1
+rr4---sn-q4flrnsl.googlevideo.com - 2/3
+#   rr4---sn-q4flrnsl.googlevideo.com: blocked ttfb=832ms http=404 timeout:1
+youtubei.googleapis.com - 2/3
+#   youtubei.googleapis.com: blocked ttfb=368ms http=405 timeout:1
+manifest.googlevideo.com - 2/3
+#   manifest.googlevideo.com: blocked ttfb=370ms http=404 timeout:1
+youtube.com - 2/3
+#   youtube.com: blocked ttfb=935ms http=200 timeout:1
+youtu.be - 1/3
+#   youtu.be: blocked ttfb=1062ms http=200 timeout:2
+ozon.ru - 0/3
+#   ozon.ru: blocked timeout:1,other:2
+
+68/102
+-------------
+-d1 -s1:6:4+s -a1
+# kind=strategy verdict=OK blocked=45/81 hosts=15/27 ci=45-66% canary=21/21 hosts=7/7 ttfb=590ms order=12 duration=54004ms warmup=ok errors=timeout:30,tls-handshake:3,unreach:2,other:1
+
+rr1---sn-4axm-n8vs.googlevideo.com - 3/3
+#   rr1---sn-4axm-n8vs.googlevideo.com: blocked ttfb=293ms http=404
+rr4---sn-q4flrnsl.googlevideo.com - 3/3
+#   rr4---sn-q4flrnsl.googlevideo.com: blocked ttfb=854ms http=404
+rr2---sn-q4fl6ndl.googlevideo.com - 3/3
+#   rr2---sn-q4fl6ndl.googlevideo.com: blocked ttfb=794ms http=404
+rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com - 0/3
+#   rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com: blocked timeout:3
+rr10---sn-gvnuxaxjvh-304z.googlevideo.com - 0/3
+#   rr10---sn-gvnuxaxjvh-304z.googlevideo.com: blocked timeout:3
+rr1---sn-8ph2xajvh-5xge.googlevideo.com - 0/3
+#   rr1---sn-8ph2xajvh-5xge.googlevideo.com: blocked timeout:3
+rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com - 0/3
+#   rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com: blocked timeout:3
+rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com - 0/3
+#   rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com: blocked timeout:3
+rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com - 0/3
+#   rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com: blocked timeout:3
+redirector.googlevideo.com - 3/3
+#   redirector.googlevideo.com: blocked ttfb=367ms http=404
+gosuslugi.ru - 3/3
+#   gosuslugi.ru: canary ttfb=355ms http=200
+sberbank.ru - 0/3
+#   sberbank.ru: blocked tls-handshake:3
+rr1---sn-q4fl6n6y.googlevideo.com - 3/3
+#   rr1---sn-q4fl6n6y.googlevideo.com: blocked ttfb=813ms http=404
+rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com - 0/3
+#   rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com: blocked timeout:3
+rr4---sn-jvhnu5g-c35d.googlevideo.com - 0/3
+#   rr4---sn-jvhnu5g-c35d.googlevideo.com: blocked timeout:3
+vk.com - 3/3
+#   vk.com: canary ttfb=688ms http=200
+ya.ru - 3/3
+#   ya.ru: canary ttfb=650ms http=200
+rutube.ru - 3/3
+#   rutube.ru: canary ttfb=386ms http=200
+i.ytimg.com - 3/3
+#   i.ytimg.com: blocked ttfb=418ms http=404
+i9.ytimg.com - 3/3
+#   i9.ytimg.com: blocked ttfb=415ms http=404
+yt3.ggpht.com - 3/3
+#   yt3.ggpht.com: blocked ttfb=498ms http=400
+yt4.ggpht.com - 3/3
+#   yt4.ggpht.com: blocked ttfb=335ms http=400
+googleapis.com - 3/3
+#   googleapis.com: canary ttfb=470ms http=404
+jnn-pa.googleapis.com - 3/3
+#   jnn-pa.googleapis.com: canary ttfb=455ms http=404
+youtubei.googleapis.com - 3/3
+#   youtubei.googleapis.com: blocked ttfb=510ms http=405
+googleusercontent.com - 3/3
+#   googleusercontent.com: canary ttfb=428ms http=404
+signaler-pa.youtube.com - 3/3
+#   signaler-pa.youtube.com: blocked ttfb=432ms http=404
+yt3.googleusercontent.com - 3/3
+#   yt3.googleusercontent.com: blocked ttfb=363ms http=400
+manifest.googlevideo.com - 3/3
+#   manifest.googlevideo.com: blocked ttfb=437ms http=404
+youtu.be - 3/3
+#   youtu.be: blocked ttfb=1605ms http=200
+youtube.com - 3/3
+#   youtube.com: blocked ttfb=1428ms http=200
+rr1---sn-xguxaxjvh-gufl.googlevideo.com - 0/3
+#   rr1---sn-xguxaxjvh-gufl.googlevideo.com: blocked timeout:2,unreach:1
+rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com - 0/3
+#   rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com: blocked timeout:3
+ozon.ru - 0/3
+#   ozon.ru: blocked other:1,timeout:1,unreach:1
+
+66/102
+-------------
+-d1 -s1:4:6+s -a1
+# kind=strategy verdict=OK blocked=42/81 hosts=14/27 ci=41-62% canary=21/21 hosts=7/7 ttfb=555ms order=15 duration=41632ms warmup=ok errors=timeout:33,tls-handshake:3,other:3
+
+rr4---sn-q4flrnsl.googlevideo.com - 3/3
+#   rr4---sn-q4flrnsl.googlevideo.com: blocked ttfb=852ms http=404
+rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com - 0/3
+#   rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com: blocked timeout:3
+rr1---sn-4axm-n8vs.googlevideo.com - 0/3
+#   rr1---sn-4axm-n8vs.googlevideo.com: blocked timeout:3
+rr10---sn-gvnuxaxjvh-304z.googlevideo.com - 0/3
+#   rr10---sn-gvnuxaxjvh-304z.googlevideo.com: blocked timeout:3
+rr1---sn-8ph2xajvh-5xge.googlevideo.com - 0/3
+#   rr1---sn-8ph2xajvh-5xge.googlevideo.com: blocked timeout:3
+rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com - 0/3
+#   rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com: blocked timeout:3
+rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com - 0/3
+#   rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com: blocked timeout:3
+rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com - 0/3
+#   rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com: blocked timeout:3
+gosuslugi.ru - 3/3
+#   gosuslugi.ru: canary ttfb=287ms http=200
+redirector.googlevideo.com - 3/3
+#   redirector.googlevideo.com: blocked ttfb=338ms http=404
+rr2---sn-q4fl6ndl.googlevideo.com - 3/3
+#   rr2---sn-q4fl6ndl.googlevideo.com: blocked ttfb=731ms http=404
+rr1---sn-q4fl6n6y.googlevideo.com - 3/3
+#   rr1---sn-q4fl6n6y.googlevideo.com: blocked ttfb=723ms http=404
+rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com - 0/3
+#   rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com: blocked timeout:3
+sberbank.ru - 0/3
+#   sberbank.ru: blocked tls-handshake:3
+vk.com - 3/3
+#   vk.com: canary ttfb=692ms http=200
+ya.ru - 3/3
+#   ya.ru: canary ttfb=646ms http=200
+i.ytimg.com - 3/3
+#   i.ytimg.com: blocked ttfb=403ms http=404
+rutube.ru - 3/3
+#   rutube.ru: canary ttfb=498ms http=200
+i9.ytimg.com - 3/3
+#   i9.ytimg.com: blocked ttfb=377ms http=404
+yt3.ggpht.com - 3/3
+#   yt3.ggpht.com: blocked ttfb=477ms http=400
+yt4.ggpht.com - 3/3
+#   yt4.ggpht.com: blocked ttfb=393ms http=400
+youtube.com - 3/3
+#   youtube.com: blocked ttfb=937ms http=200
+googleapis.com - 3/3
+#   googleapis.com: canary ttfb=525ms http=404
+jnn-pa.googleapis.com - 3/3
+#   jnn-pa.googleapis.com: canary ttfb=387ms http=404
+googleusercontent.com - 3/3
+#   googleusercontent.com: canary ttfb=296ms http=404
+youtu.be - 3/3
+#   youtu.be: blocked ttfb=1466ms http=200
+signaler-pa.youtube.com - 3/3
+#   signaler-pa.youtube.com: blocked ttfb=455ms http=404
+youtubei.googleapis.com - 3/3
+#   youtubei.googleapis.com: blocked ttfb=408ms http=405
+manifest.googlevideo.com - 3/3
+#   manifest.googlevideo.com: blocked ttfb=422ms http=404
+yt3.googleusercontent.com - 3/3
+#   yt3.googleusercontent.com: blocked ttfb=338ms http=400
+rr4---sn-jvhnu5g-c35d.googlevideo.com - 0/3
+#   rr4---sn-jvhnu5g-c35d.googlevideo.com: blocked timeout:3
+rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com - 0/3
+#   rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com: blocked timeout:3
+rr1---sn-xguxaxjvh-gufl.googlevideo.com - 0/3
+#   rr1---sn-xguxaxjvh-gufl.googlevideo.com: blocked timeout:3
+ozon.ru - 0/3
+#   ozon.ru: blocked other:3
+
+63/102
+-------------
+-f-1 -Qr -n "google.com" -t3 -a1
+# kind=strategy verdict=NO-EFFECT blocked=16/81 hosts=6/27 ci=13-30% canary=18/21 hosts=6/7 ttfb=367ms order=31 duration=57453ms warmup=fail errors=timeout:62,tls-handshake:3,other:3
+
+rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com - 0/3
+#   rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com: blocked timeout:3
+rr1---sn-4axm-n8vs.googlevideo.com - 0/3
+#   rr1---sn-4axm-n8vs.googlevideo.com: blocked timeout:3
+rr10---sn-gvnuxaxjvh-304z.googlevideo.com - 0/3
+#   rr10---sn-gvnuxaxjvh-304z.googlevideo.com: blocked timeout:3
+rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com - 0/3
+#   rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com: blocked timeout:3
+rr1---sn-8ph2xajvh-5xge.googlevideo.com - 0/3
+#   rr1---sn-8ph2xajvh-5xge.googlevideo.com: blocked timeout:3
+rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com - 0/3
+#   rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com: blocked timeout:3
+rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com - 0/3
+#   rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com: blocked timeout:3
+rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com - 0/3
+#   rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com: blocked timeout:3
+ya.ru - 3/3
+#   ya.ru: canary ttfb=680ms http=200
+vk.com - 3/3
+#   vk.com: canary ttfb=655ms http=200
+sberbank.ru - 0/3
+#   sberbank.ru: blocked tls-handshake:3
+rr4---sn-jvhnu5g-c35d.googlevideo.com - 0/3
+#   rr4---sn-jvhnu5g-c35d.googlevideo.com: blocked timeout:3
+rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com - 0/3
+#   rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com: blocked timeout:3
+gosuslugi.ru - 0/3
+#   gosuslugi.ru: canary timeout:3
+redirector.googlevideo.com - 0/3
+#   redirector.googlevideo.com: blocked timeout:3
+rr1---sn-q4fl6n6y.googlevideo.com - 0/3
+#   rr1---sn-q4fl6n6y.googlevideo.com: blocked timeout:3
+rr2---sn-q4fl6ndl.googlevideo.com - 0/3
+#   rr2---sn-q4fl6ndl.googlevideo.com: blocked timeout:3
+yt3.ggpht.com - 3/3
+#   yt3.ggpht.com: blocked ttfb=261ms http=400
+i.ytimg.com - 3/3
+#   i.ytimg.com: blocked ttfb=314ms http=404
+rr1---sn-xguxaxjvh-gufl.googlevideo.com - 0/3
+#   rr1---sn-xguxaxjvh-gufl.googlevideo.com: blocked timeout:3
+i9.ytimg.com - 3/3
+#   i9.ytimg.com: blocked ttfb=251ms http=404
+rutube.ru - 3/3
+#   rutube.ru: canary ttfb=292ms http=200
+yt4.ggpht.com - 3/3
+#   yt4.ggpht.com: blocked ttfb=315ms http=400
+jnn-pa.googleapis.com - 3/3
+#   jnn-pa.googleapis.com: canary ttfb=249ms http=404
+googleapis.com - 3/3
+#   googleapis.com: canary ttfb=450ms http=404
+googleusercontent.com - 3/3
+#   googleusercontent.com: canary ttfb=271ms http=404
+yt3.googleusercontent.com - 3/3
+#   yt3.googleusercontent.com: blocked ttfb=299ms http=400
+youtu.be - 0/3
+#   youtu.be: blocked timeout:3
+youtubei.googleapis.com - 1/3
+#   youtubei.googleapis.com: blocked ttfb=359ms http=405 timeout:2
+youtube.com - 0/3
+#   youtube.com: blocked timeout:3
+rr4---sn-q4flrnsl.googlevideo.com - 0/3
+#   rr4---sn-q4flrnsl.googlevideo.com: blocked timeout:3
+signaler-pa.youtube.com - 0/3
+#   signaler-pa.youtube.com: blocked timeout:3
+manifest.googlevideo.com - 0/3
+#   manifest.googlevideo.com: blocked timeout:3
+ozon.ru - 0/3
+#   ozon.ru: blocked other:3
+
+34/102
+-------------
+-f-1 -Qr -n "google.com" -t7 -a1
+# kind=strategy verdict=NO-EFFECT blocked=15/81 hosts=5/27 ci=12-28% canary=19/21 hosts=7/7 ttfb=482ms order=20 duration=57560ms warmup=fail errors=timeout:60,tls-handshake:3,refused:1,unreach:1,other:3
+
+rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com - 0/3
+#   rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com: blocked timeout:3
+rr1---sn-4axm-n8vs.googlevideo.com - 0/3
+#   rr1---sn-4axm-n8vs.googlevideo.com: blocked timeout:3
+rr10---sn-gvnuxaxjvh-304z.googlevideo.com - 0/3
+#   rr10---sn-gvnuxaxjvh-304z.googlevideo.com: blocked timeout:3
+rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com - 0/3
+#   rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com: blocked timeout:3
+rr1---sn-8ph2xajvh-5xge.googlevideo.com - 0/3
+#   rr1---sn-8ph2xajvh-5xge.googlevideo.com: blocked timeout:3
+rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com - 0/3
+#   rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com: blocked timeout:3
+rr2---sn-q4fl6ndl.googlevideo.com - 0/3
+#   rr2---sn-q4fl6ndl.googlevideo.com: blocked timeout:3
+rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com - 0/3
+#   rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com: blocked timeout:3
+ya.ru - 3/3
+#   ya.ru: canary ttfb=726ms http=200
+sberbank.ru - 0/3
+#   sberbank.ru: blocked tls-handshake:3
+rr1---sn-xguxaxjvh-gufl.googlevideo.com - 0/3
+#   rr1---sn-xguxaxjvh-gufl.googlevideo.com: blocked refused:1,timeout:1,unreach:1
+rutube.ru - 3/3
+#   rutube.ru: canary ttfb=373ms http=200
+gosuslugi.ru - 1/3
+#   gosuslugi.ru: canary ttfb=600ms http=200 timeout:2
+vk.com - 3/3
+#   vk.com: canary ttfb=719ms http=200
+rr4---sn-jvhnu5g-c35d.googlevideo.com - 0/3
+#   rr4---sn-jvhnu5g-c35d.googlevideo.com: blocked timeout:3
+rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com - 0/3
+#   rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com: blocked timeout:3
+redirector.googlevideo.com - 0/3
+#   redirector.googlevideo.com: blocked timeout:3
+rr1---sn-q4fl6n6y.googlevideo.com - 0/3
+#   rr1---sn-q4fl6n6y.googlevideo.com: blocked timeout:3
+rr4---sn-q4flrnsl.googlevideo.com - 0/3
+#   rr4---sn-q4flrnsl.googlevideo.com: blocked timeout:3
+i.ytimg.com - 3/3
+#   i.ytimg.com: blocked ttfb=375ms http=404
+yt3.ggpht.com - 3/3
+#   yt3.ggpht.com: blocked ttfb=451ms http=400
+i9.ytimg.com - 3/3
+#   i9.ytimg.com: blocked ttfb=485ms http=404
+yt4.ggpht.com - 3/3
+#   yt4.ggpht.com: blocked ttfb=364ms http=400
+googleapis.com - 3/3
+#   googleapis.com: canary ttfb=514ms http=404
+googleusercontent.com - 3/3
+#   googleusercontent.com: canary ttfb=370ms http=404
+jnn-pa.googleapis.com - 3/3
+#   jnn-pa.googleapis.com: canary ttfb=367ms http=404
+yt3.googleusercontent.com - 3/3
+#   yt3.googleusercontent.com: blocked ttfb=525ms http=400
+ozon.ru - 0/3
+#   ozon.ru: blocked other:3
+rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com - 0/3
+#   rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com: blocked timeout:3
+youtu.be - 0/3
+#   youtu.be: blocked timeout:3
+youtube.com - 0/3
+#   youtube.com: blocked timeout:3
+youtubei.googleapis.com - 0/3
+#   youtubei.googleapis.com: blocked timeout:3
+manifest.googlevideo.com - 0/3
+#   manifest.googlevideo.com: blocked timeout:3
+signaler-pa.youtube.com - 0/3
+#   signaler-pa.youtube.com: blocked timeout:3
+
+34/102
+-------------
+-f-1 -Qr -n "google.com" -t2 -a1
+# kind=strategy verdict=NO-EFFECT blocked=15/81 hosts=5/27 ci=12-28% canary=18/21 hosts=6/7 ttfb=468ms order=4 duration=64266ms warmup=fail errors=timeout:62,unreach:1,tls-handshake:3,other:3
+
+rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com - 0/3
+#   rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com: blocked timeout:3
+rr1---sn-4axm-n8vs.googlevideo.com - 0/3
+#   rr1---sn-4axm-n8vs.googlevideo.com: blocked timeout:3
+rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com - 0/3
+#   rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com: blocked timeout:3
+rr10---sn-gvnuxaxjvh-304z.googlevideo.com - 0/3
+#   rr10---sn-gvnuxaxjvh-304z.googlevideo.com: blocked timeout:3
+rr1---sn-8ph2xajvh-5xge.googlevideo.com - 0/3
+#   rr1---sn-8ph2xajvh-5xge.googlevideo.com: blocked timeout:3
+rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com - 0/3
+#   rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com: blocked timeout:3
+rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com - 0/3
+#   rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com: blocked timeout:3
+rr4---sn-q4flrnsl.googlevideo.com - 0/3
+#   rr4---sn-q4flrnsl.googlevideo.com: blocked timeout:3
+rr1---sn-xguxaxjvh-gufl.googlevideo.com - 0/3
+#   rr1---sn-xguxaxjvh-gufl.googlevideo.com: blocked timeout:2,unreach:1
+ya.ru - 3/3
+#   ya.ru: canary ttfb=694ms http=200
+rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com - 0/3
+#   rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com: blocked timeout:3
+rr4---sn-jvhnu5g-c35d.googlevideo.com - 0/3
+#   rr4---sn-jvhnu5g-c35d.googlevideo.com: blocked timeout:3
+rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com - 0/3
+#   rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com: blocked timeout:3
+redirector.googlevideo.com - 0/3
+#   redirector.googlevideo.com: blocked timeout:3
+gosuslugi.ru - 0/3
+#   gosuslugi.ru: canary timeout:3
+rr2---sn-q4fl6ndl.googlevideo.com - 0/3
+#   rr2---sn-q4fl6ndl.googlevideo.com: blocked timeout:3
+rr1---sn-q4fl6n6y.googlevideo.com - 0/3
+#   rr1---sn-q4fl6n6y.googlevideo.com: blocked timeout:3
+sberbank.ru - 0/3
+#   sberbank.ru: blocked tls-handshake:3
+yt4.ggpht.com - 3/3
+#   yt4.ggpht.com: blocked ttfb=369ms http=400
+jnn-pa.googleapis.com - 3/3
+#   jnn-pa.googleapis.com: canary ttfb=329ms http=404
+vk.com - 3/3
+#   vk.com: canary ttfb=624ms http=200
+rutube.ru - 3/3
+#   rutube.ru: canary ttfb=376ms http=200
+googleapis.com - 3/3
+#   googleapis.com: canary ttfb=545ms http=404
+googleusercontent.com - 3/3
+#   googleusercontent.com: canary ttfb=518ms http=404
+i9.ytimg.com - 3/3
+#   i9.ytimg.com: blocked ttfb=397ms http=404
+i.ytimg.com - 3/3
+#   i.ytimg.com: blocked ttfb=513ms http=404
+yt3.ggpht.com - 3/3
+#   yt3.ggpht.com: blocked ttfb=392ms http=400
+yt3.googleusercontent.com - 3/3
+#   yt3.googleusercontent.com: blocked ttfb=389ms http=400
+youtube.com - 0/3
+#   youtube.com: blocked timeout:3
+youtubei.googleapis.com - 0/3
+#   youtubei.googleapis.com: blocked timeout:3
+signaler-pa.youtube.com - 0/3
+#   signaler-pa.youtube.com: blocked timeout:3
+manifest.googlevideo.com - 0/3
+#   manifest.googlevideo.com: blocked timeout:3
+youtu.be - 0/3
+#   youtu.be: blocked timeout:3
+ozon.ru - 0/3
+#   ozon.ru: blocked other:3
+
+33/102
+-------------
+-f-1 -Qr -n "google.com" -t6 -a1
+# kind=strategy verdict=NO-EFFECT blocked=15/81 hosts=5/27 ci=12-28% canary=18/21 hosts=6/7 ttfb=490ms order=16 duration=57283ms warmup=fail errors=timeout:62,tls-handshake:3,unreach:1,other:3
+
+rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com - 0/3
+#   rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com: blocked timeout:3
+rr1---sn-4axm-n8vs.googlevideo.com - 0/3
+#   rr1---sn-4axm-n8vs.googlevideo.com: blocked timeout:3
+rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com - 0/3
+#   rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com: blocked timeout:3
+rr10---sn-gvnuxaxjvh-304z.googlevideo.com - 0/3
+#   rr10---sn-gvnuxaxjvh-304z.googlevideo.com: blocked timeout:3
+rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com - 0/3
+#   rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com: blocked timeout:3
+rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com - 0/3
+#   rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com: blocked timeout:3
+rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com - 0/3
+#   rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com: blocked timeout:3
+rr4---sn-q4flrnsl.googlevideo.com - 0/3
+#   rr4---sn-q4flrnsl.googlevideo.com: blocked timeout:3
+ya.ru - 3/3
+#   ya.ru: canary ttfb=821ms http=200
+vk.com - 3/3
+#   vk.com: canary ttfb=689ms http=200
+sberbank.ru - 0/3
+#   sberbank.ru: blocked tls-handshake:3
+rr1---sn-xguxaxjvh-gufl.googlevideo.com - 0/3
+#   rr1---sn-xguxaxjvh-gufl.googlevideo.com: blocked timeout:2,unreach:1
+rr4---sn-jvhnu5g-c35d.googlevideo.com - 0/3
+#   rr4---sn-jvhnu5g-c35d.googlevideo.com: blocked timeout:3
+rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com - 0/3
+#   rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com: blocked timeout:3
+rr1---sn-8ph2xajvh-5xge.googlevideo.com - 0/3
+#   rr1---sn-8ph2xajvh-5xge.googlevideo.com: blocked timeout:3
+redirector.googlevideo.com - 0/3
+#   redirector.googlevideo.com: blocked timeout:3
+gosuslugi.ru - 0/3
+#   gosuslugi.ru: canary timeout:3
+rr2---sn-q4fl6ndl.googlevideo.com - 0/3
+#   rr2---sn-q4fl6ndl.googlevideo.com: blocked timeout:3
+rutube.ru - 3/3
+#   rutube.ru: canary ttfb=561ms http=200
+i9.ytimg.com - 3/3
+#   i9.ytimg.com: blocked ttfb=311ms http=404
+i.ytimg.com - 3/3
+#   i.ytimg.com: blocked ttfb=336ms http=404
+yt4.ggpht.com - 3/3
+#   yt4.ggpht.com: blocked ttfb=431ms http=400
+yt3.ggpht.com - 3/3
+#   yt3.ggpht.com: blocked ttfb=512ms http=400
+jnn-pa.googleapis.com - 3/3
+#   jnn-pa.googleapis.com: canary ttfb=396ms http=404
+googleusercontent.com - 3/3
+#   googleusercontent.com: canary ttfb=305ms http=404
+googleapis.com - 3/3
+#   googleapis.com: canary ttfb=516ms http=404
+yt3.googleusercontent.com - 3/3
+#   yt3.googleusercontent.com: blocked ttfb=513ms http=400
+ozon.ru - 0/3
+#   ozon.ru: blocked other:3
+youtube.com - 0/3
+#   youtube.com: blocked timeout:3
+rr1---sn-q4fl6n6y.googlevideo.com - 0/3
+#   rr1---sn-q4fl6n6y.googlevideo.com: blocked timeout:3
+signaler-pa.youtube.com - 0/3
+#   signaler-pa.youtube.com: blocked timeout:3
+youtu.be - 0/3
+#   youtu.be: blocked timeout:3
+youtubei.googleapis.com - 0/3
+#   youtubei.googleapis.com: blocked timeout:3
+manifest.googlevideo.com - 0/3
+#   manifest.googlevideo.com: blocked timeout:3
+
+33/102
+-------------
+-f-1 -Qr -n "google.com" -t5 -a1
+# kind=strategy verdict=NO-EFFECT blocked=15/81 hosts=5/27 ci=12-28% canary=18/21 hosts=6/7 ttfb=491ms order=21 duration=60652ms warmup=fail errors=timeout:62,tls-handshake:3,other:3,refused:1
+
+rr1---sn-4axm-n8vs.googlevideo.com - 0/3
+#   rr1---sn-4axm-n8vs.googlevideo.com: blocked timeout:3
+rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com - 0/3
+#   rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com: blocked timeout:3
+rr10---sn-gvnuxaxjvh-304z.googlevideo.com - 0/3
+#   rr10---sn-gvnuxaxjvh-304z.googlevideo.com: blocked timeout:3
+rr1---sn-8ph2xajvh-5xge.googlevideo.com - 0/3
+#   rr1---sn-8ph2xajvh-5xge.googlevideo.com: blocked timeout:3
+rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com - 0/3
+#   rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com: blocked timeout:3
+rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com - 0/3
+#   rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com: blocked timeout:3
+rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com - 0/3
+#   rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com: blocked timeout:3
+rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com - 0/3
+#   rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com: blocked timeout:3
+rutube.ru - 3/3
+#   rutube.ru: canary ttfb=339ms http=200
+ya.ru - 3/3
+#   ya.ru: canary ttfb=686ms http=200
+rr4---sn-jvhnu5g-c35d.googlevideo.com - 0/3
+#   rr4---sn-jvhnu5g-c35d.googlevideo.com: blocked timeout:3
+rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com - 0/3
+#   rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com: blocked timeout:3
+rr2---sn-q4fl6ndl.googlevideo.com - 0/3
+#   rr2---sn-q4fl6ndl.googlevideo.com: blocked timeout:3
+rr4---sn-q4flrnsl.googlevideo.com - 0/3
+#   rr4---sn-q4flrnsl.googlevideo.com: blocked timeout:3
+rr1---sn-q4fl6n6y.googlevideo.com - 0/3
+#   rr1---sn-q4fl6n6y.googlevideo.com: blocked timeout:3
+i9.ytimg.com - 3/3
+#   i9.ytimg.com: blocked ttfb=336ms http=404
+redirector.googlevideo.com - 0/3
+#   redirector.googlevideo.com: blocked timeout:3
+gosuslugi.ru - 0/3
+#   gosuslugi.ru: canary timeout:3
+yt3.ggpht.com - 3/3
+#   yt3.ggpht.com: blocked ttfb=468ms http=400
+yt4.ggpht.com - 3/3
+#   yt4.ggpht.com: blocked ttfb=411ms http=400
+vk.com - 3/3
+#   vk.com: canary ttfb=927ms http=200
+jnn-pa.googleapis.com - 3/3
+#   jnn-pa.googleapis.com: canary ttfb=344ms http=404
+googleapis.com - 3/3
+#   googleapis.com: canary ttfb=646ms http=404
+googleusercontent.com - 3/3
+#   googleusercontent.com: canary ttfb=458ms http=404
+i.ytimg.com - 3/3
+#   i.ytimg.com: blocked ttfb=415ms http=404
+sberbank.ru - 0/3
+#   sberbank.ru: blocked tls-handshake:3
+yt3.googleusercontent.com - 3/3
+#   yt3.googleusercontent.com: blocked ttfb=366ms http=400
+ozon.ru - 0/3
+#   ozon.ru: blocked other:3
+rr1---sn-xguxaxjvh-gufl.googlevideo.com - 0/3
+#   rr1---sn-xguxaxjvh-gufl.googlevideo.com: blocked timeout:2,refused:1
+youtube.com - 0/3
+#   youtube.com: blocked timeout:3
+signaler-pa.youtube.com - 0/3
+#   signaler-pa.youtube.com: blocked timeout:3
+youtubei.googleapis.com - 0/3
+#   youtubei.googleapis.com: blocked timeout:3
+youtu.be - 0/3
+#   youtu.be: blocked timeout:3
+manifest.googlevideo.com - 0/3
+#   manifest.googlevideo.com: blocked timeout:3
+
+33/102
+-------------
+-f-1 -Qr -n "google.com" -t4 -a1
+# kind=strategy verdict=NO-EFFECT blocked=15/81 hosts=5/27 ci=12-28% canary=18/21 hosts=6/7 ttfb=657ms order=23 duration=61479ms warmup=fail errors=timeout:63,tls-handshake:3,other:3
+
+rr1---sn-4axm-n8vs.googlevideo.com - 0/3
+#   rr1---sn-4axm-n8vs.googlevideo.com: blocked timeout:3
+rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com - 0/3
+#   rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com: blocked timeout:3
+rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com - 0/3
+#   rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com: blocked timeout:3
+rr10---sn-gvnuxaxjvh-304z.googlevideo.com - 0/3
+#   rr10---sn-gvnuxaxjvh-304z.googlevideo.com: blocked timeout:3
+rr1---sn-8ph2xajvh-5xge.googlevideo.com - 0/3
+#   rr1---sn-8ph2xajvh-5xge.googlevideo.com: blocked timeout:3
+rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com - 0/3
+#   rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com: blocked timeout:3
+rr4---sn-q4flrnsl.googlevideo.com - 0/3
+#   rr4---sn-q4flrnsl.googlevideo.com: blocked timeout:3
+rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com - 0/3
+#   rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com: blocked timeout:3
+ya.ru - 3/3
+#   ya.ru: canary ttfb=675ms http=200
+vk.com - 3/3
+#   vk.com: canary ttfb=729ms http=200
+sberbank.ru - 0/3
+#   sberbank.ru: blocked tls-handshake:3
+rr4---sn-jvhnu5g-c35d.googlevideo.com - 0/3
+#   rr4---sn-jvhnu5g-c35d.googlevideo.com: blocked timeout:3
+redirector.googlevideo.com - 0/3
+#   redirector.googlevideo.com: blocked timeout:3
+rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com - 0/3
+#   rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com: blocked timeout:3
+rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com - 0/3
+#   rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com: blocked timeout:3
+gosuslugi.ru - 0/3
+#   gosuslugi.ru: canary timeout:3
+rr2---sn-q4fl6ndl.googlevideo.com - 0/3
+#   rr2---sn-q4fl6ndl.googlevideo.com: blocked timeout:3
+i.ytimg.com - 3/3
+#   i.ytimg.com: blocked ttfb=296ms http=404
+rr1---sn-xguxaxjvh-gufl.googlevideo.com - 0/3
+#   rr1---sn-xguxaxjvh-gufl.googlevideo.com: blocked timeout:3
+i9.ytimg.com - 3/3
+#   i9.ytimg.com: blocked ttfb=333ms http=404
+yt3.ggpht.com - 3/3
+#   yt3.ggpht.com: blocked ttfb=401ms http=400
+jnn-pa.googleapis.com - 3/3
+#   jnn-pa.googleapis.com: canary ttfb=542ms http=404
+yt4.ggpht.com - 3/3
+#   yt4.ggpht.com: blocked ttfb=575ms http=400
+googleapis.com - 3/3
+#   googleapis.com: canary ttfb=636ms http=404
+googleusercontent.com - 3/3
+#   googleusercontent.com: canary ttfb=866ms http=404
+rutube.ru - 3/3
+#   rutube.ru: canary ttfb=1168ms http=200
+yt3.googleusercontent.com - 3/3
+#   yt3.googleusercontent.com: blocked ttfb=1009ms http=400
+ozon.ru - 0/3
+#   ozon.ru: blocked other:3
+youtube.com - 0/3
+#   youtube.com: blocked timeout:3
+rr1---sn-q4fl6n6y.googlevideo.com - 0/3
+#   rr1---sn-q4fl6n6y.googlevideo.com: blocked timeout:3
+signaler-pa.youtube.com - 0/3
+#   signaler-pa.youtube.com: blocked timeout:3
+youtubei.googleapis.com - 0/3
+#   youtubei.googleapis.com: blocked timeout:3
+manifest.googlevideo.com - 0/3
+#   manifest.googlevideo.com: blocked timeout:3
+youtu.be - 0/3
+#   youtu.be: blocked timeout:3
+
+33/102
+-------------
+-s1:8:3+s -a1
+# kind=strategy verdict=NO-EFFECT blocked=2/81 hosts=2/27 ci=1-9% canary=18/21 hosts=6/7 ttfb=314ms order=28 duration=67744ms warmup=fail errors=timeout:70,tls-handshake:3,rst:6,other:3
+
+rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com - 1/3
+#   rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com: blocked ttfb=245ms http=404 timeout:2
+rr10---sn-gvnuxaxjvh-304z.googlevideo.com - 1/3
+#   rr10---sn-gvnuxaxjvh-304z.googlevideo.com: blocked ttfb=255ms http=404 timeout:2
+rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com - 0/3
+#   rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com: blocked timeout:3
+rr1---sn-4axm-n8vs.googlevideo.com - 0/3
+#   rr1---sn-4axm-n8vs.googlevideo.com: blocked timeout:3
+rr1---sn-8ph2xajvh-5xge.googlevideo.com - 0/3
+#   rr1---sn-8ph2xajvh-5xge.googlevideo.com: blocked timeout:3
+rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com - 0/3
+#   rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com: blocked timeout:3
+rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com - 0/3
+#   rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com: blocked timeout:3
+rr4---sn-q4flrnsl.googlevideo.com - 0/3
+#   rr4---sn-q4flrnsl.googlevideo.com: blocked timeout:3
+ya.ru - 3/3
+#   ya.ru: canary ttfb=485ms http=200
+vk.com - 3/3
+#   vk.com: canary ttfb=474ms http=200
+sberbank.ru - 0/3
+#   sberbank.ru: blocked tls-handshake:3
+rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com - 0/3
+#   rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com: blocked timeout:3
+rr2---sn-q4fl6ndl.googlevideo.com - 0/3
+#   rr2---sn-q4fl6ndl.googlevideo.com: blocked timeout:3
+youtu.be - 0/3
+#   youtu.be: blocked rst:3
+rutube.ru - 3/3
+#   rutube.ru: canary ttfb=245ms http=200
+rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com - 0/3
+#   rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com: blocked timeout:3
+rr1---sn-xguxaxjvh-gufl.googlevideo.com - 0/3
+#   rr1---sn-xguxaxjvh-gufl.googlevideo.com: blocked timeout:3
+redirector.googlevideo.com - 0/3
+#   redirector.googlevideo.com: blocked timeout:3
+gosuslugi.ru - 0/3
+#   gosuslugi.ru: canary timeout:3
+rr1---sn-q4fl6n6y.googlevideo.com - 0/3
+#   rr1---sn-q4fl6n6y.googlevideo.com: blocked timeout:3
+ozon.ru - 0/3
+#   ozon.ru: blocked other:3
+jnn-pa.googleapis.com - 3/3
+#   jnn-pa.googleapis.com: canary ttfb=195ms http=404
+googleusercontent.com - 3/3
+#   googleusercontent.com: canary ttfb=214ms http=404
+googleapis.com - 3/3
+#   googleapis.com: canary ttfb=318ms http=404
+yt3.ggpht.com - 0/3
+#   yt3.ggpht.com: blocked rst:3
+youtube.com - 0/3
+#   youtube.com: blocked timeout:3
+i9.ytimg.com - 0/3
+#   i9.ytimg.com: blocked timeout:3
+i.ytimg.com - 0/3
+#   i.ytimg.com: blocked timeout:3
+yt4.ggpht.com - 0/3
+#   yt4.ggpht.com: blocked timeout:3
+signaler-pa.youtube.com - 0/3
+#   signaler-pa.youtube.com: blocked timeout:3
+youtubei.googleapis.com - 0/3
+#   youtubei.googleapis.com: blocked timeout:3
+manifest.googlevideo.com - 0/3
+#   manifest.googlevideo.com: blocked timeout:3
+yt3.googleusercontent.com - 0/3
+#   yt3.googleusercontent.com: blocked timeout:3
+rr4---sn-jvhnu5g-c35d.googlevideo.com - 0/3
+#   rr4---sn-jvhnu5g-c35d.googlevideo.com: blocked timeout:3
+
+20/102
+-------------
+-r1+sm -a1
+# kind=strategy verdict=NO-EFFECT blocked=0/81 hosts=0/27 ci=0-5% canary=18/21 hosts=6/7 ttfb=321ms order=29 duration=73237ms warmup=fail errors=timeout:75,eof:3,unreach:1,other:3,rst:2
+
+rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com - 0/3
+#   rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com: blocked timeout:3
+rr4---sn-q4flrnsl.googlevideo.com - 0/3
+#   rr4---sn-q4flrnsl.googlevideo.com: blocked timeout:3
+rr1---sn-4axm-n8vs.googlevideo.com - 0/3
+#   rr1---sn-4axm-n8vs.googlevideo.com: blocked timeout:3
+rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com - 0/3
+#   rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com: blocked timeout:3
+rr10---sn-gvnuxaxjvh-304z.googlevideo.com - 0/3
+#   rr10---sn-gvnuxaxjvh-304z.googlevideo.com: blocked timeout:3
+rr1---sn-8ph2xajvh-5xge.googlevideo.com - 0/3
+#   rr1---sn-8ph2xajvh-5xge.googlevideo.com: blocked timeout:3
+rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com - 0/3
+#   rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com: blocked timeout:3
+rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com - 0/3
+#   rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com: blocked timeout:3
+ya.ru - 3/3
+#   ya.ru: canary ttfb=415ms http=200
+vk.com - 3/3
+#   vk.com: canary ttfb=555ms http=200
+sberbank.ru - 0/3
+#   sberbank.ru: blocked eof:3
+rr1---sn-xguxaxjvh-gufl.googlevideo.com - 0/3
+#   rr1---sn-xguxaxjvh-gufl.googlevideo.com: blocked timeout:2,unreach:1
+rutube.ru - 3/3
+#   rutube.ru: canary ttfb=242ms http=200
+rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com - 0/3
+#   rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com: blocked timeout:3
+rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com - 0/3
+#   rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com: blocked timeout:3
+rr4---sn-jvhnu5g-c35d.googlevideo.com - 0/3
+#   rr4---sn-jvhnu5g-c35d.googlevideo.com: blocked timeout:3
+gosuslugi.ru - 0/3
+#   gosuslugi.ru: canary timeout:3
+redirector.googlevideo.com - 0/3
+#   redirector.googlevideo.com: blocked timeout:3
+rr1---sn-q4fl6n6y.googlevideo.com - 0/3
+#   rr1---sn-q4fl6n6y.googlevideo.com: blocked timeout:3
+ozon.ru - 0/3
+#   ozon.ru: blocked other:3
+googleapis.com - 3/3
+#   googleapis.com: canary ttfb=304ms http=404
+googleusercontent.com - 3/3
+#   googleusercontent.com: canary ttfb=208ms http=404
+youtu.be - 0/3
+#   youtu.be: blocked rst:1,timeout:2
+yt3.ggpht.com - 0/3
+#   yt3.ggpht.com: blocked rst:1,timeout:2
+jnn-pa.googleapis.com - 3/3
+#   jnn-pa.googleapis.com: canary ttfb=205ms http=404
+youtube.com - 0/3
+#   youtube.com: blocked timeout:3
+rr2---sn-q4fl6ndl.googlevideo.com - 0/3
+#   rr2---sn-q4fl6ndl.googlevideo.com: blocked timeout:3
+i9.ytimg.com - 0/3
+#   i9.ytimg.com: blocked timeout:3
+yt4.ggpht.com - 0/3
+#   yt4.ggpht.com: blocked timeout:3
+i.ytimg.com - 0/3
+#   i.ytimg.com: blocked timeout:3
+signaler-pa.youtube.com - 0/3
+#   signaler-pa.youtube.com: blocked timeout:3
+manifest.googlevideo.com - 0/3
+#   manifest.googlevideo.com: blocked timeout:3
+yt3.googleusercontent.com - 0/3
+#   yt3.googleusercontent.com: blocked timeout:3
+youtubei.googleapis.com - 0/3
+#   youtubei.googleapis.com: blocked timeout:3
+
+18/102
+-------------
+-r1+s -r-5+se -a1
+# kind=strategy verdict=NO-EFFECT blocked=0/81 hosts=0/27 ci=0-5% canary=18/21 hosts=6/7 ttfb=325ms order=27 duration=67633ms warmup=fail errors=timeout:74,eof:3,unreach:2,other:3,rst:2
+
+rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com - 0/3
+#   rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com: blocked timeout:3
+rr4---sn-jvhnu5g-c35d.googlevideo.com - 0/3
+#   rr4---sn-jvhnu5g-c35d.googlevideo.com: blocked timeout:3
+rr1---sn-4axm-n8vs.googlevideo.com - 0/3
+#   rr1---sn-4axm-n8vs.googlevideo.com: blocked timeout:3
+rr10---sn-gvnuxaxjvh-304z.googlevideo.com - 0/3
+#   rr10---sn-gvnuxaxjvh-304z.googlevideo.com: blocked timeout:3
+rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com - 0/3
+#   rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com: blocked timeout:3
+rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com - 0/3
+#   rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com: blocked timeout:3
+rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com - 0/3
+#   rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com: blocked timeout:3
+rr4---sn-q4flrnsl.googlevideo.com - 0/3
+#   rr4---sn-q4flrnsl.googlevideo.com: blocked timeout:3
+ya.ru - 3/3
+#   ya.ru: canary ttfb=419ms http=200
+vk.com - 3/3
+#   vk.com: canary ttfb=515ms http=200
+sberbank.ru - 0/3
+#   sberbank.ru: blocked eof:3
+rr1---sn-xguxaxjvh-gufl.googlevideo.com - 0/3
+#   rr1---sn-xguxaxjvh-gufl.googlevideo.com: blocked unreach:2,timeout:1
+rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com - 0/3
+#   rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com: blocked timeout:3
+rr1---sn-8ph2xajvh-5xge.googlevideo.com - 0/3
+#   rr1---sn-8ph2xajvh-5xge.googlevideo.com: blocked timeout:3
+rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com - 0/3
+#   rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com: blocked timeout:3
+rr2---sn-q4fl6ndl.googlevideo.com - 0/3
+#   rr2---sn-q4fl6ndl.googlevideo.com: blocked timeout:3
+redirector.googlevideo.com - 0/3
+#   redirector.googlevideo.com: blocked timeout:3
+rr1---sn-q4fl6n6y.googlevideo.com - 0/3
+#   rr1---sn-q4fl6n6y.googlevideo.com: blocked timeout:3
+rutube.ru - 3/3
+#   rutube.ru: canary ttfb=269ms http=200
+gosuslugi.ru - 0/3
+#   gosuslugi.ru: canary timeout:3
+googleapis.com - 3/3
+#   googleapis.com: canary ttfb=319ms http=404
+jnn-pa.googleapis.com - 3/3
+#   jnn-pa.googleapis.com: canary ttfb=185ms http=404
+googleusercontent.com - 3/3
+#   googleusercontent.com: canary ttfb=242ms http=404
+ozon.ru - 0/3
+#   ozon.ru: blocked other:3
+youtu.be - 0/3
+#   youtu.be: blocked rst:1,timeout:2
+yt3.ggpht.com - 0/3
+#   yt3.ggpht.com: blocked timeout:2,rst:1
+youtube.com - 0/3
+#   youtube.com: blocked timeout:3
+i.ytimg.com - 0/3
+#   i.ytimg.com: blocked timeout:3
+i9.ytimg.com - 0/3
+#   i9.ytimg.com: blocked timeout:3
+yt4.ggpht.com - 0/3
+#   yt4.ggpht.com: blocked timeout:3
+signaler-pa.youtube.com - 0/3
+#   signaler-pa.youtube.com: blocked timeout:3
+manifest.googlevideo.com - 0/3
+#   manifest.googlevideo.com: blocked timeout:3
+yt3.googleusercontent.com - 0/3
+#   yt3.googleusercontent.com: blocked timeout:3
+youtubei.googleapis.com - 0/3
+#   youtubei.googleapis.com: blocked timeout:3
+
+18/102
+-------------
+-r-5+se -a1
+# kind=strategy verdict=NO-EFFECT blocked=0/81 hosts=0/27 ci=0-5% canary=18/21 hosts=6/7 ttfb=350ms order=24 duration=73194ms warmup=fail errors=timeout:76,eof:3,other:3,rst:2
+
+rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com - 0/3
+#   rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com: blocked timeout:3
+rr1---sn-4axm-n8vs.googlevideo.com - 0/3
+#   rr1---sn-4axm-n8vs.googlevideo.com: blocked timeout:3
+rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com - 0/3
+#   rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com: blocked timeout:3
+rr10---sn-gvnuxaxjvh-304z.googlevideo.com - 0/3
+#   rr10---sn-gvnuxaxjvh-304z.googlevideo.com: blocked timeout:3
+rr1---sn-8ph2xajvh-5xge.googlevideo.com - 0/3
+#   rr1---sn-8ph2xajvh-5xge.googlevideo.com: blocked timeout:3
+rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com - 0/3
+#   rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com: blocked timeout:3
+rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com - 0/3
+#   rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com: blocked timeout:3
+rr4---sn-q4flrnsl.googlevideo.com - 0/3
+#   rr4---sn-q4flrnsl.googlevideo.com: blocked timeout:3
+vk.com - 3/3
+#   vk.com: canary ttfb=492ms http=200
+sberbank.ru - 0/3
+#   sberbank.ru: blocked eof:3
+ozon.ru - 0/3
+#   ozon.ru: blocked other:3
+rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com - 0/3
+#   rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com: blocked timeout:3
+rr4---sn-jvhnu5g-c35d.googlevideo.com - 0/3
+#   rr4---sn-jvhnu5g-c35d.googlevideo.com: blocked timeout:3
+gosuslugi.ru - 0/3
+#   gosuslugi.ru: canary timeout:3
+rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com - 0/3
+#   rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com: blocked timeout:3
+rutube.ru - 3/3
+#   rutube.ru: canary ttfb=256ms http=200
+rr2---sn-q4fl6ndl.googlevideo.com - 0/3
+#   rr2---sn-q4fl6ndl.googlevideo.com: blocked timeout:3
+rr1---sn-q4fl6n6y.googlevideo.com - 0/3
+#   rr1---sn-q4fl6n6y.googlevideo.com: blocked timeout:3
+ya.ru - 3/3
+#   ya.ru: canary ttfb=536ms http=200
+rr1---sn-xguxaxjvh-gufl.googlevideo.com - 0/3
+#   rr1---sn-xguxaxjvh-gufl.googlevideo.com: blocked timeout:3
+jnn-pa.googleapis.com - 3/3
+#   jnn-pa.googleapis.com: canary ttfb=229ms http=404
+googleapis.com - 3/3
+#   googleapis.com: canary ttfb=326ms http=404
+googleusercontent.com - 3/3
+#   googleusercontent.com: canary ttfb=264ms http=404
+youtu.be - 0/3
+#   youtu.be: blocked rst:2,timeout:1
+i.ytimg.com - 0/3
+#   i.ytimg.com: blocked timeout:3
+youtube.com - 0/3
+#   youtube.com: blocked timeout:3
+i9.ytimg.com - 0/3
+#   i9.ytimg.com: blocked timeout:3
+yt4.ggpht.com - 0/3
+#   yt4.ggpht.com: blocked timeout:3
+yt3.ggpht.com - 0/3
+#   yt3.ggpht.com: blocked timeout:3
+signaler-pa.youtube.com - 0/3
+#   signaler-pa.youtube.com: blocked timeout:3
+redirector.googlevideo.com - 0/3
+#   redirector.googlevideo.com: blocked timeout:3
+youtubei.googleapis.com - 0/3
+#   youtubei.googleapis.com: blocked timeout:3
+manifest.googlevideo.com - 0/3
+#   manifest.googlevideo.com: blocked timeout:3
+yt3.googleusercontent.com - 0/3
+#   yt3.googleusercontent.com: blocked timeout:3
+
+18/102
+-------------
+-r1+s -a1
+# kind=strategy verdict=NO-EFFECT blocked=0/81 hosts=0/27 ci=0-5% canary=18/21 hosts=6/7 ttfb=352ms order=26 duration=72953ms warmup=fail errors=timeout:74,refused:2,eof:3,rst:2,other:3
+
+rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com - 0/3
+#   rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com: blocked timeout:3
+rr1---sn-4axm-n8vs.googlevideo.com - 0/3
+#   rr1---sn-4axm-n8vs.googlevideo.com: blocked timeout:3
+rr10---sn-gvnuxaxjvh-304z.googlevideo.com - 0/3
+#   rr10---sn-gvnuxaxjvh-304z.googlevideo.com: blocked timeout:3
+rr1---sn-8ph2xajvh-5xge.googlevideo.com - 0/3
+#   rr1---sn-8ph2xajvh-5xge.googlevideo.com: blocked timeout:3
+rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com - 0/3
+#   rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com: blocked timeout:3
+rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com - 0/3
+#   rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com: blocked timeout:3
+rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com - 0/3
+#   rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com: blocked timeout:3
+rr4---sn-q4flrnsl.googlevideo.com - 0/3
+#   rr4---sn-q4flrnsl.googlevideo.com: blocked timeout:3
+ya.ru - 3/3
+#   ya.ru: canary ttfb=432ms http=200
+rr1---sn-xguxaxjvh-gufl.googlevideo.com - 0/3
+#   rr1---sn-xguxaxjvh-gufl.googlevideo.com: blocked refused:2,timeout:1
+vk.com - 3/3
+#   vk.com: canary ttfb=600ms http=200
+sberbank.ru - 0/3
+#   sberbank.ru: blocked eof:3
+rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com - 0/3
+#   rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com: blocked timeout:3
+rr4---sn-jvhnu5g-c35d.googlevideo.com - 0/3
+#   rr4---sn-jvhnu5g-c35d.googlevideo.com: blocked timeout:3
+gosuslugi.ru - 0/3
+#   gosuslugi.ru: canary timeout:3
+redirector.googlevideo.com - 0/3
+#   redirector.googlevideo.com: blocked timeout:3
+rr2---sn-q4fl6ndl.googlevideo.com - 0/3
+#   rr2---sn-q4fl6ndl.googlevideo.com: blocked timeout:3
+rr1---sn-q4fl6n6y.googlevideo.com - 0/3
+#   rr1---sn-q4fl6n6y.googlevideo.com: blocked timeout:3
+rutube.ru - 3/3
+#   rutube.ru: canary ttfb=275ms http=200
+rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com - 0/3
+#   rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com: blocked timeout:3
+googleapis.com - 3/3
+#   googleapis.com: canary ttfb=316ms http=404
+jnn-pa.googleapis.com - 3/3
+#   jnn-pa.googleapis.com: canary ttfb=199ms http=404
+googleusercontent.com - 3/3
+#   googleusercontent.com: canary ttfb=288ms http=404
+yt3.ggpht.com - 0/3
+#   yt3.ggpht.com: blocked timeout:1,rst:2
+ozon.ru - 0/3
+#   ozon.ru: blocked other:3
+youtu.be - 0/3
+#   youtu.be: blocked timeout:3
+youtube.com - 0/3
+#   youtube.com: blocked timeout:3
+i.ytimg.com - 0/3
+#   i.ytimg.com: blocked timeout:3
+i9.ytimg.com - 0/3
+#   i9.ytimg.com: blocked timeout:3
+yt4.ggpht.com - 0/3
+#   yt4.ggpht.com: blocked timeout:3
+signaler-pa.youtube.com - 0/3
+#   signaler-pa.youtube.com: blocked timeout:3
+youtubei.googleapis.com - 0/3
+#   youtubei.googleapis.com: blocked timeout:3
+manifest.googlevideo.com - 0/3
+#   manifest.googlevideo.com: blocked timeout:3
+yt3.googleusercontent.com - 0/3
+#   yt3.googleusercontent.com: blocked timeout:3
+
+18/102
+-------------
+-o3 -a1
+# kind=final verdict=HARMFUL blocked=72/81 hosts=24/27 ci=80-94% canary=15/21 hosts=5/7 ttfb=335ms order=34 duration=18991ms warmup=fail errors=rst:3,eof:6,other:3,timeout:3
+
+rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com - 3/3
+#   rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com: blocked ttfb=163ms http=404
+rr1---sn-4axm-n8vs.googlevideo.com - 3/3
+#   rr1---sn-4axm-n8vs.googlevideo.com: blocked ttfb=177ms http=404
+rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com - 3/3
+#   rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com: blocked ttfb=242ms http=404
+rr1---sn-8ph2xajvh-5xge.googlevideo.com - 3/3
+#   rr1---sn-8ph2xajvh-5xge.googlevideo.com: blocked ttfb=244ms http=404
+rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com - 3/3
+#   rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com: blocked ttfb=254ms http=404
+rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com - 3/3
+#   rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com: blocked ttfb=345ms http=404
+rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com - 3/3
+#   rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com: blocked ttfb=196ms http=404
+rr4---sn-jvhnu5g-c35d.googlevideo.com - 3/3
+#   rr4---sn-jvhnu5g-c35d.googlevideo.com: blocked ttfb=166ms http=404
+rr10---sn-gvnuxaxjvh-304z.googlevideo.com - 3/3
+#   rr10---sn-gvnuxaxjvh-304z.googlevideo.com: blocked ttfb=239ms http=404
+rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com - 3/3
+#   rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com: blocked ttfb=450ms http=404
+gosuslugi.ru - 0/3
+#   gosuslugi.ru: canary rst:3
+rr2---sn-q4fl6ndl.googlevideo.com - 3/3
+#   rr2---sn-q4fl6ndl.googlevideo.com: blocked ttfb=520ms http=404
+redirector.googlevideo.com - 3/3
+#   redirector.googlevideo.com: blocked ttfb=245ms http=404
+rr1---sn-q4fl6n6y.googlevideo.com - 3/3
+#   rr1---sn-q4fl6n6y.googlevideo.com: blocked ttfb=516ms http=404
+sberbank.ru - 0/3
+#   sberbank.ru: blocked eof:3
+rr4---sn-q4flrnsl.googlevideo.com - 3/3
+#   rr4---sn-q4flrnsl.googlevideo.com: blocked ttfb=527ms http=404
+ya.ru - 3/3
+#   ya.ru: canary ttfb=459ms http=200
+i.ytimg.com - 3/3
+#   i.ytimg.com: blocked ttfb=186ms http=404
+i9.ytimg.com - 3/3
+#   i9.ytimg.com: blocked ttfb=186ms http=404
+vk.com - 3/3
+#   vk.com: canary ttfb=826ms http=200
+yt3.ggpht.com - 3/3
+#   yt3.ggpht.com: blocked ttfb=205ms http=400
+googleapis.com - 3/3
+#   googleapis.com: canary ttfb=293ms http=404
+yt4.ggpht.com - 3/3
+#   yt4.ggpht.com: blocked ttfb=224ms http=400
+googleusercontent.com - 3/3
+#   googleusercontent.com: canary ttfb=219ms http=404
+youtu.be - 3/3
+#   youtu.be: blocked ttfb=807ms http=200
+youtube.com - 3/3
+#   youtube.com: blocked ttfb=695ms http=200
+signaler-pa.youtube.com - 3/3
+#   signaler-pa.youtube.com: blocked ttfb=311ms http=404
+yt3.googleusercontent.com - 3/3
+#   yt3.googleusercontent.com: blocked ttfb=217ms http=400
+manifest.googlevideo.com - 3/3
+#   manifest.googlevideo.com: blocked ttfb=301ms http=404
+youtubei.googleapis.com - 3/3
+#   youtubei.googleapis.com: blocked ttfb=294ms http=405
+jnn-pa.googleapis.com - 3/3
+#   jnn-pa.googleapis.com: canary ttfb=200ms http=404
+ozon.ru - 0/3
+#   ozon.ru: blocked other:3
+rutube.ru - 0/3
+#   rutube.ru: canary eof:3
+rr1---sn-xguxaxjvh-gufl.googlevideo.com - 0/3
+#   rr1---sn-xguxaxjvh-gufl.googlevideo.com: blocked timeout:3
+
+87/102
+-------------
+-o1 -s1:8:3+s -a1
+# kind=strategy verdict=HARMFUL blocked=72/81 hosts=24/27 ci=80-94% canary=15/21 hosts=5/7 ttfb=374ms order=5 duration=19085ms warmup=fail errors=rst:3,eof:6,timeout:3,other:3
+
+rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com - 3/3
+#   rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com: blocked ttfb=195ms http=404
+rr4---sn-jvhnu5g-c35d.googlevideo.com - 3/3
+#   rr4---sn-jvhnu5g-c35d.googlevideo.com: blocked ttfb=196ms http=404
+rr1---sn-4axm-n8vs.googlevideo.com - 3/3
+#   rr1---sn-4axm-n8vs.googlevideo.com: blocked ttfb=198ms http=404
+rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com - 3/3
+#   rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com: blocked ttfb=208ms http=404
+rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com - 3/3
+#   rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com: blocked ttfb=258ms http=404
+rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com - 3/3
+#   rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com: blocked ttfb=289ms http=404
+rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com - 3/3
+#   rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com: blocked ttfb=402ms http=404
+rr10---sn-gvnuxaxjvh-304z.googlevideo.com - 3/3
+#   rr10---sn-gvnuxaxjvh-304z.googlevideo.com: blocked ttfb=239ms http=404
+rr1---sn-xguxaxjvh-gufl.googlevideo.com - 3/3
+#   rr1---sn-xguxaxjvh-gufl.googlevideo.com: blocked ttfb=225ms http=404
+rr2---sn-q4fl6ndl.googlevideo.com - 3/3
+#   rr2---sn-q4fl6ndl.googlevideo.com: blocked ttfb=549ms http=404
+gosuslugi.ru - 0/3
+#   gosuslugi.ru: canary rst:3
+rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com - 3/3
+#   rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com: blocked ttfb=454ms http=404
+redirector.googlevideo.com - 3/3
+#   redirector.googlevideo.com: blocked ttfb=265ms http=404
+rr1---sn-q4fl6n6y.googlevideo.com - 3/3
+#   rr1---sn-q4fl6n6y.googlevideo.com: blocked ttfb=528ms http=404
+sberbank.ru - 0/3
+#   sberbank.ru: blocked eof:3
+rr4---sn-q4flrnsl.googlevideo.com - 3/3
+#   rr4---sn-q4flrnsl.googlevideo.com: blocked ttfb=756ms http=404
+vk.com - 3/3
+#   vk.com: canary ttfb=564ms http=200
+ya.ru - 3/3
+#   ya.ru: canary ttfb=523ms http=200
+i.ytimg.com - 3/3
+#   i.ytimg.com: blocked ttfb=326ms http=404
+yt4.ggpht.com - 3/3
+#   yt4.ggpht.com: blocked ttfb=243ms http=400
+yt3.ggpht.com - 3/3
+#   yt3.ggpht.com: blocked ttfb=276ms http=400
+i9.ytimg.com - 3/3
+#   i9.ytimg.com: blocked ttfb=214ms http=404
+jnn-pa.googleapis.com - 3/3
+#   jnn-pa.googleapis.com: canary ttfb=252ms http=404
+googleapis.com - 3/3
+#   googleapis.com: canary ttfb=342ms http=404
+googleusercontent.com - 3/3
+#   googleusercontent.com: canary ttfb=263ms http=404
+youtube.com - 3/3
+#   youtube.com: blocked ttfb=741ms http=200
+signaler-pa.youtube.com - 3/3
+#   signaler-pa.youtube.com: blocked ttfb=351ms http=404
+youtubei.googleapis.com - 3/3
+#   youtubei.googleapis.com: blocked ttfb=327ms http=405
+manifest.googlevideo.com - 3/3
+#   manifest.googlevideo.com: blocked ttfb=325ms http=404
+yt3.googleusercontent.com - 3/3
+#   yt3.googleusercontent.com: blocked ttfb=261ms http=400
+youtu.be - 3/3
+#   youtu.be: blocked ttfb=1091ms http=200
+rutube.ru - 0/3
+#   rutube.ru: canary eof:3
+rr1---sn-8ph2xajvh-5xge.googlevideo.com - 0/3
+#   rr1---sn-8ph2xajvh-5xge.googlevideo.com: blocked timeout:3
+ozon.ru - 0/3
+#   ozon.ru: blocked other:3
+
+87/102
+-------------
+-o1+s -d3+s -a1
+# kind=final verdict=HARMFUL blocked=72/81 hosts=24/27 ci=80-94% canary=15/21 hosts=5/7 ttfb=467ms order=36 duration=22095ms warmup=fail errors=tls-handshake:3,eof:3,timeout:5,unreach:1,other:3
+
+rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com - 3/3
+#   rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com: blocked ttfb=292ms http=404
+rr1---sn-4axm-n8vs.googlevideo.com - 3/3
+#   rr1---sn-4axm-n8vs.googlevideo.com: blocked ttfb=293ms http=404
+rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com - 3/3
+#   rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com: blocked ttfb=309ms http=404
+rr10---sn-gvnuxaxjvh-304z.googlevideo.com - 3/3
+#   rr10---sn-gvnuxaxjvh-304z.googlevideo.com: blocked ttfb=314ms http=404
+rr1---sn-8ph2xajvh-5xge.googlevideo.com - 3/3
+#   rr1---sn-8ph2xajvh-5xge.googlevideo.com: blocked ttfb=474ms http=404
+rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com - 3/3
+#   rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com: blocked ttfb=532ms http=404
+rr4---sn-jvhnu5g-c35d.googlevideo.com - 3/3
+#   rr4---sn-jvhnu5g-c35d.googlevideo.com: blocked ttfb=231ms http=404
+rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com - 3/3
+#   rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com: blocked ttfb=333ms http=404
+rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com - 3/3
+#   rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com: blocked ttfb=353ms http=404
+rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com - 3/3
+#   rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com: blocked ttfb=647ms http=404
+rr4---sn-q4flrnsl.googlevideo.com - 3/3
+#   rr4---sn-q4flrnsl.googlevideo.com: blocked ttfb=739ms http=404
+sberbank.ru - 0/3
+#   sberbank.ru: blocked tls-handshake:3
+redirector.googlevideo.com - 3/3
+#   redirector.googlevideo.com: blocked ttfb=466ms http=404
+rr2---sn-q4fl6ndl.googlevideo.com - 3/3
+#   rr2---sn-q4fl6ndl.googlevideo.com: blocked ttfb=721ms http=404
+rr1---sn-q4fl6n6y.googlevideo.com - 3/3
+#   rr1---sn-q4fl6n6y.googlevideo.com: blocked ttfb=727ms http=404
+vk.com - 3/3
+#   vk.com: canary ttfb=558ms http=200
+ya.ru - 3/3
+#   ya.ru: canary ttfb=726ms http=200
+i.ytimg.com - 3/3
+#   i.ytimg.com: blocked ttfb=295ms http=404
+i9.ytimg.com - 3/3
+#   i9.ytimg.com: blocked ttfb=243ms http=404
+yt3.ggpht.com - 3/3
+#   yt3.ggpht.com: blocked ttfb=270ms http=400
+yt4.ggpht.com - 3/3
+#   yt4.ggpht.com: blocked ttfb=312ms http=400
+googleapis.com - 3/3
+#   googleapis.com: canary ttfb=390ms http=404
+jnn-pa.googleapis.com - 3/3
+#   jnn-pa.googleapis.com: canary ttfb=245ms http=404
+youtu.be - 3/3
+#   youtu.be: blocked ttfb=1107ms http=200
+youtube.com - 3/3
+#   youtube.com: blocked ttfb=946ms http=200
+googleusercontent.com - 3/3
+#   googleusercontent.com: canary ttfb=281ms http=404
+signaler-pa.youtube.com - 3/3
+#   signaler-pa.youtube.com: blocked ttfb=435ms http=404
+youtubei.googleapis.com - 3/3
+#   youtubei.googleapis.com: blocked ttfb=464ms http=405
+manifest.googlevideo.com - 3/3
+#   manifest.googlevideo.com: blocked ttfb=474ms http=404
+yt3.googleusercontent.com - 3/3
+#   yt3.googleusercontent.com: blocked ttfb=367ms http=400
+rutube.ru - 0/3
+#   rutube.ru: canary eof:3
+rr1---sn-xguxaxjvh-gufl.googlevideo.com - 0/3
+#   rr1---sn-xguxaxjvh-gufl.googlevideo.com: blocked timeout:2,unreach:1
+gosuslugi.ru - 0/3
+#   gosuslugi.ru: canary timeout:3
+ozon.ru - 0/3
+#   ozon.ru: blocked other:3
+
+87/102
+-------------
+-o3 -d7 -a1
+# kind=strategy verdict=HARMFUL blocked=72/81 hosts=24/27 ci=80-94% canary=15/21 hosts=5/7 ttfb=584ms order=14 duration=27465ms warmup=fail errors=rst:3,eof:6,timeout:2,unreach:1,other:3
+
+rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com - 3/3
+#   rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com: blocked ttfb=404ms http=404
+rr10---sn-gvnuxaxjvh-304z.googlevideo.com - 3/3
+#   rr10---sn-gvnuxaxjvh-304z.googlevideo.com: blocked ttfb=536ms http=404
+rr1---sn-4axm-n8vs.googlevideo.com - 3/3
+#   rr1---sn-4axm-n8vs.googlevideo.com: blocked ttfb=545ms http=404
+rr1---sn-8ph2xajvh-5xge.googlevideo.com - 3/3
+#   rr1---sn-8ph2xajvh-5xge.googlevideo.com: blocked ttfb=566ms http=404
+rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com - 3/3
+#   rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com: blocked ttfb=569ms http=404
+rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com - 3/3
+#   rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com: blocked ttfb=695ms http=404
+rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com - 3/3
+#   rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com: blocked ttfb=720ms http=404
+rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com - 3/3
+#   rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com: blocked ttfb=269ms http=404
+rr4---sn-jvhnu5g-c35d.googlevideo.com - 3/3
+#   rr4---sn-jvhnu5g-c35d.googlevideo.com: blocked ttfb=278ms http=404
+rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com - 3/3
+#   rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com: blocked ttfb=391ms http=404
+rr4---sn-q4flrnsl.googlevideo.com - 3/3
+#   rr4---sn-q4flrnsl.googlevideo.com: blocked ttfb=985ms http=404
+gosuslugi.ru - 0/3
+#   gosuslugi.ru: canary rst:3
+redirector.googlevideo.com - 3/3
+#   redirector.googlevideo.com: blocked ttfb=396ms http=404
+sberbank.ru - 0/3
+#   sberbank.ru: blocked eof:3
+rr2---sn-q4fl6ndl.googlevideo.com - 3/3
+#   rr2---sn-q4fl6ndl.googlevideo.com: blocked ttfb=910ms http=404
+rr1---sn-q4fl6n6y.googlevideo.com - 3/3
+#   rr1---sn-q4fl6n6y.googlevideo.com: blocked ttfb=869ms http=404
+vk.com - 3/3
+#   vk.com: canary ttfb=645ms http=200
+ya.ru - 3/3
+#   ya.ru: canary ttfb=800ms http=200
+i.ytimg.com - 3/3
+#   i.ytimg.com: blocked ttfb=377ms http=404
+i9.ytimg.com - 3/3
+#   i9.ytimg.com: blocked ttfb=285ms http=404
+yt3.ggpht.com - 3/3
+#   yt3.ggpht.com: blocked ttfb=407ms http=400
+yt4.ggpht.com - 3/3
+#   yt4.ggpht.com: blocked ttfb=387ms http=400
+googleapis.com - 3/3
+#   googleapis.com: canary ttfb=498ms http=404
+jnn-pa.googleapis.com - 3/3
+#   jnn-pa.googleapis.com: canary ttfb=380ms http=404
+googleusercontent.com - 3/3
+#   googleusercontent.com: canary ttfb=560ms http=404
+youtube.com - 3/3
+#   youtube.com: blocked ttfb=1173ms http=200
+signaler-pa.youtube.com - 3/3
+#   signaler-pa.youtube.com: blocked ttfb=471ms http=404
+youtubei.googleapis.com - 3/3
+#   youtubei.googleapis.com: blocked ttfb=452ms http=405
+youtu.be - 3/3
+#   youtu.be: blocked ttfb=1485ms http=200
+yt3.googleusercontent.com - 3/3
+#   yt3.googleusercontent.com: blocked ttfb=329ms http=400
+manifest.googlevideo.com - 3/3
+#   manifest.googlevideo.com: blocked ttfb=545ms http=404
+rutube.ru - 0/3
+#   rutube.ru: canary eof:3
+rr1---sn-xguxaxjvh-gufl.googlevideo.com - 0/3
+#   rr1---sn-xguxaxjvh-gufl.googlevideo.com: blocked timeout:2,unreach:1
+ozon.ru - 0/3
+#   ozon.ru: blocked other:3
+
+87/102
+-------------
+-o1+s -d3+s -r-5+se -a1
+# kind=strategy verdict=HARMFUL blocked=72/81 hosts=24/27 ci=80-94% canary=15/21 hosts=5/7 ttfb=633ms order=9 duration=27417ms warmup=fail errors=eof:6,timeout:6,other:3
+
+rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com - 3/3
+#   rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com: blocked ttfb=229ms http=404
+rr1---sn-4axm-n8vs.googlevideo.com - 3/3
+#   rr1---sn-4axm-n8vs.googlevideo.com: blocked ttfb=438ms http=404
+rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com - 3/3
+#   rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com: blocked ttfb=438ms http=404
+rr1---sn-8ph2xajvh-5xge.googlevideo.com - 3/3
+#   rr1---sn-8ph2xajvh-5xge.googlevideo.com: blocked ttfb=529ms http=404
+rr10---sn-gvnuxaxjvh-304z.googlevideo.com - 3/3
+#   rr10---sn-gvnuxaxjvh-304z.googlevideo.com: blocked ttfb=553ms http=404
+rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com - 3/3
+#   rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com: blocked ttfb=623ms http=404
+rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com - 3/3
+#   rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com: blocked ttfb=701ms http=404
+rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com - 3/3
+#   rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com: blocked ttfb=516ms http=404
+rr4---sn-q4flrnsl.googlevideo.com - 3/3
+#   rr4---sn-q4flrnsl.googlevideo.com: blocked ttfb=825ms http=404
+rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com - 3/3
+#   rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com: blocked ttfb=414ms http=404
+rr2---sn-q4fl6ndl.googlevideo.com - 3/3
+#   rr2---sn-q4fl6ndl.googlevideo.com: blocked ttfb=827ms http=404
+redirector.googlevideo.com - 3/3
+#   redirector.googlevideo.com: blocked ttfb=549ms http=404
+rr4---sn-jvhnu5g-c35d.googlevideo.com - 3/3
+#   rr4---sn-jvhnu5g-c35d.googlevideo.com: blocked ttfb=653ms http=404
+sberbank.ru - 0/3
+#   sberbank.ru: blocked eof:3
+vk.com - 3/3
+#   vk.com: canary ttfb=895ms http=200
+ya.ru - 3/3
+#   ya.ru: canary ttfb=906ms http=200
+rr1---sn-q4fl6n6y.googlevideo.com - 3/3
+#   rr1---sn-q4fl6n6y.googlevideo.com: blocked ttfb=1187ms http=404
+i.ytimg.com - 3/3
+#   i.ytimg.com: blocked ttfb=488ms http=404
+yt4.ggpht.com - 3/3
+#   yt4.ggpht.com: blocked ttfb=498ms http=400
+googleapis.com - 3/3
+#   googleapis.com: canary ttfb=541ms http=404
+signaler-pa.youtube.com - 3/3
+#   signaler-pa.youtube.com: blocked ttfb=522ms http=404
+youtubei.googleapis.com - 3/3
+#   youtubei.googleapis.com: blocked ttfb=419ms http=405
+youtube.com - 3/3
+#   youtube.com: blocked ttfb=1358ms http=200
+yt3.googleusercontent.com - 3/3
+#   yt3.googleusercontent.com: blocked ttfb=357ms http=400
+manifest.googlevideo.com - 3/3
+#   manifest.googlevideo.com: blocked ttfb=457ms http=404
+youtu.be - 3/3
+#   youtu.be: blocked ttfb=1794ms http=200
+jnn-pa.googleapis.com - 3/3
+#   jnn-pa.googleapis.com: canary ttfb=410ms http=404
+googleusercontent.com - 3/3
+#   googleusercontent.com: canary ttfb=351ms http=404
+i9.ytimg.com - 3/3
+#   i9.ytimg.com: blocked ttfb=303ms http=404
+yt3.ggpht.com - 3/3
+#   yt3.ggpht.com: blocked ttfb=592ms http=400
+gosuslugi.ru - 0/3
+#   gosuslugi.ru: canary timeout:3
+rutube.ru - 0/3
+#   rutube.ru: canary eof:3
+rr1---sn-xguxaxjvh-gufl.googlevideo.com - 0/3
+#   rr1---sn-xguxaxjvh-gufl.googlevideo.com: blocked timeout:3
+ozon.ru - 0/3
+#   ozon.ru: blocked other:3
+
+87/102
+-------------
+-o1+s -a1
+# kind=strategy verdict=HARMFUL blocked=71/81 hosts=24/27 ci=79-93% canary=15/21 hosts=5/7 ttfb=567ms order=13 duration=21814ms warmup=fail errors=tls-handshake:3,timeout:7,eof:3,other:3
+
+rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com - 3/3
+#   rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com: blocked ttfb=925ms http=404
+rr1---sn-4axm-n8vs.googlevideo.com - 3/3
+#   rr1---sn-4axm-n8vs.googlevideo.com: blocked ttfb=931ms http=404
+rr10---sn-gvnuxaxjvh-304z.googlevideo.com - 3/3
+#   rr10---sn-gvnuxaxjvh-304z.googlevideo.com: blocked ttfb=966ms http=404
+rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com - 3/3
+#   rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com: blocked ttfb=984ms http=404
+rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com - 3/3
+#   rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com: blocked ttfb=1059ms http=404
+rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com - 3/3
+#   rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com: blocked ttfb=190ms http=404
+rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com - 3/3
+#   rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com: blocked ttfb=1154ms http=404
+rr4---sn-jvhnu5g-c35d.googlevideo.com - 3/3
+#   rr4---sn-jvhnu5g-c35d.googlevideo.com: blocked ttfb=196ms http=404
+rr1---sn-8ph2xajvh-5xge.googlevideo.com - 3/3
+#   rr1---sn-8ph2xajvh-5xge.googlevideo.com: blocked ttfb=262ms http=404
+rr4---sn-q4flrnsl.googlevideo.com - 3/3
+#   rr4---sn-q4flrnsl.googlevideo.com: blocked ttfb=1211ms http=404
+rr2---sn-q4fl6ndl.googlevideo.com - 3/3
+#   rr2---sn-q4fl6ndl.googlevideo.com: blocked ttfb=1214ms http=404
+sberbank.ru - 0/3
+#   sberbank.ru: blocked tls-handshake:3
+redirector.googlevideo.com - 3/3
+#   redirector.googlevideo.com: blocked ttfb=190ms http=404
+rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com - 3/3
+#   rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com: blocked ttfb=235ms http=404
+rr1---sn-q4fl6n6y.googlevideo.com - 3/3
+#   rr1---sn-q4fl6n6y.googlevideo.com: blocked ttfb=561ms http=404
+vk.com - 3/3
+#   vk.com: canary ttfb=637ms http=200
+ya.ru - 3/3
+#   ya.ru: canary ttfb=499ms http=200
+i.ytimg.com - 3/3
+#   i.ytimg.com: blocked ttfb=218ms http=404
+i9.ytimg.com - 3/3
+#   i9.ytimg.com: blocked ttfb=231ms http=404
+yt4.ggpht.com - 3/3
+#   yt4.ggpht.com: blocked ttfb=292ms http=400
+googleapis.com - 3/3
+#   googleapis.com: canary ttfb=347ms http=404
+jnn-pa.googleapis.com - 3/3
+#   jnn-pa.googleapis.com: canary ttfb=208ms http=404
+yt3.ggpht.com - 3/3
+#   yt3.ggpht.com: blocked ttfb=359ms http=400
+youtu.be - 3/3
+#   youtu.be: blocked ttfb=1153ms http=200
+googleusercontent.com - 3/3
+#   googleusercontent.com: canary ttfb=339ms http=404
+signaler-pa.youtube.com - 3/3
+#   signaler-pa.youtube.com: blocked ttfb=354ms http=404
+youtubei.googleapis.com - 3/3
+#   youtubei.googleapis.com: blocked ttfb=315ms http=405
+manifest.googlevideo.com - 3/3
+#   manifest.googlevideo.com: blocked ttfb=377ms http=404
+yt3.googleusercontent.com - 3/3
+#   yt3.googleusercontent.com: blocked ttfb=248ms http=400
+youtube.com - 2/3
+#   youtube.com: blocked ttfb=912ms http=200 timeout:1
+rutube.ru - 0/3
+#   rutube.ru: canary eof:3
+rr1---sn-xguxaxjvh-gufl.googlevideo.com - 0/3
+#   rr1---sn-xguxaxjvh-gufl.googlevideo.com: blocked timeout:3
+gosuslugi.ru - 0/3
+#   gosuslugi.ru: canary timeout:3
+ozon.ru - 0/3
+#   ozon.ru: blocked other:3
+
+86/102
+-------------
+-o1 -r-5+se -a1
+# kind=control verdict=HARMFUL blocked=69/81 hosts=23/27 ci=76-91% canary=15/21 hosts=5/7 ttfb=337ms order=32 duration=22483ms warmup=fail errors=rst:3,eof:6,other:3,timeout:6
+
+rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com - 3/3
+#   rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com: blocked ttfb=167ms http=404
+rr1---sn-4axm-n8vs.googlevideo.com - 3/3
+#   rr1---sn-4axm-n8vs.googlevideo.com: blocked ttfb=168ms http=404
+rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com - 3/3
+#   rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com: blocked ttfb=222ms http=404
+rr10---sn-gvnuxaxjvh-304z.googlevideo.com - 3/3
+#   rr10---sn-gvnuxaxjvh-304z.googlevideo.com: blocked ttfb=235ms http=404
+rr4---sn-jvhnu5g-c35d.googlevideo.com - 3/3
+#   rr4---sn-jvhnu5g-c35d.googlevideo.com: blocked ttfb=166ms http=404
+rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com - 3/3
+#   rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com: blocked ttfb=348ms http=404
+rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com - 3/3
+#   rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com: blocked ttfb=212ms http=404
+rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com - 3/3
+#   rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com: blocked ttfb=432ms http=404
+gosuslugi.ru - 0/3
+#   gosuslugi.ru: canary rst:3
+redirector.googlevideo.com - 3/3
+#   redirector.googlevideo.com: blocked ttfb=250ms http=404
+rr4---sn-q4flrnsl.googlevideo.com - 3/3
+#   rr4---sn-q4flrnsl.googlevideo.com: blocked ttfb=533ms http=404
+sberbank.ru - 0/3
+#   sberbank.ru: blocked eof:3
+rr1---sn-xguxaxjvh-gufl.googlevideo.com - 3/3
+#   rr1---sn-xguxaxjvh-gufl.googlevideo.com: blocked ttfb=207ms http=404
+rr1---sn-q4fl6n6y.googlevideo.com - 3/3
+#   rr1---sn-q4fl6n6y.googlevideo.com: blocked ttfb=526ms http=404
+vk.com - 3/3
+#   vk.com: canary ttfb=464ms http=200
+i.ytimg.com - 3/3
+#   i.ytimg.com: blocked ttfb=180ms http=404
+ya.ru - 3/3
+#   ya.ru: canary ttfb=491ms http=200
+yt3.ggpht.com - 3/3
+#   yt3.ggpht.com: blocked ttfb=190ms http=400
+i9.ytimg.com - 3/3
+#   i9.ytimg.com: blocked ttfb=181ms http=404
+yt4.ggpht.com - 3/3
+#   yt4.ggpht.com: blocked ttfb=219ms http=400
+jnn-pa.googleapis.com - 3/3
+#   jnn-pa.googleapis.com: canary ttfb=201ms http=404
+googleusercontent.com - 3/3
+#   googleusercontent.com: canary ttfb=256ms http=404
+googleapis.com - 3/3
+#   googleapis.com: canary ttfb=361ms http=404
+youtube.com - 3/3
+#   youtube.com: blocked ttfb=846ms http=200
+youtu.be - 3/3
+#   youtu.be: blocked ttfb=943ms http=200
+signaler-pa.youtube.com - 3/3
+#   signaler-pa.youtube.com: blocked ttfb=356ms http=404
+manifest.googlevideo.com - 3/3
+#   manifest.googlevideo.com: blocked ttfb=320ms http=404
+yt3.googleusercontent.com - 3/3
+#   yt3.googleusercontent.com: blocked ttfb=211ms http=400
+rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com - 3/3
+#   rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com: blocked ttfb=241ms http=404
+rr2---sn-q4fl6ndl.googlevideo.com - 3/3
+#   rr2---sn-q4fl6ndl.googlevideo.com: blocked ttfb=513ms http=404
+ozon.ru - 0/3
+#   ozon.ru: blocked other:3
+rutube.ru - 0/3
+#   rutube.ru: canary eof:3
+rr1---sn-8ph2xajvh-5xge.googlevideo.com - 0/3
+#   rr1---sn-8ph2xajvh-5xge.googlevideo.com: blocked timeout:3
+youtubei.googleapis.com - 0/3
+#   youtubei.googleapis.com: blocked timeout:3
+
+84/102
+-------------
+-o1 -r-5+se -a1
+# kind=control verdict=HARMFUL blocked=68/81 hosts=23/27 ci=74-90% canary=15/21 hosts=5/7 ttfb=391ms order=2 duration=23830ms warmup=fail errors=rst:4,eof:6,timeout:6,other:3
+
+rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com - 3/3
+#   rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com: blocked ttfb=181ms http=404
+rr1---sn-4axm-n8vs.googlevideo.com - 3/3
+#   rr1---sn-4axm-n8vs.googlevideo.com: blocked ttfb=211ms http=404
+rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com - 3/3
+#   rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com: blocked ttfb=263ms http=404
+rr10---sn-gvnuxaxjvh-304z.googlevideo.com - 3/3
+#   rr10---sn-gvnuxaxjvh-304z.googlevideo.com: blocked ttfb=266ms http=404
+rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com - 3/3
+#   rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com: blocked ttfb=366ms http=404
+rr4---sn-jvhnu5g-c35d.googlevideo.com - 3/3
+#   rr4---sn-jvhnu5g-c35d.googlevideo.com: blocked ttfb=182ms http=404
+rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com - 3/3
+#   rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com: blocked ttfb=284ms http=404
+rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com - 3/3
+#   rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com: blocked ttfb=226ms http=404
+rr4---sn-q4flrnsl.googlevideo.com - 3/3
+#   rr4---sn-q4flrnsl.googlevideo.com: blocked ttfb=567ms http=404
+gosuslugi.ru - 0/3
+#   gosuslugi.ru: canary rst:3
+rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com - 3/3
+#   rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com: blocked ttfb=715ms http=404
+redirector.googlevideo.com - 3/3
+#   redirector.googlevideo.com: blocked ttfb=281ms http=404
+rr2---sn-q4fl6ndl.googlevideo.com - 3/3
+#   rr2---sn-q4fl6ndl.googlevideo.com: blocked ttfb=542ms http=404
+sberbank.ru - 0/3
+#   sberbank.ru: blocked eof:3
+rr1---sn-q4fl6n6y.googlevideo.com - 3/3
+#   rr1---sn-q4fl6n6y.googlevideo.com: blocked ttfb=532ms http=404
+vk.com - 3/3
+#   vk.com: canary ttfb=500ms http=200
+ya.ru - 3/3
+#   ya.ru: canary ttfb=459ms http=200
+rr1---sn-xguxaxjvh-gufl.googlevideo.com - 2/3
+#   rr1---sn-xguxaxjvh-gufl.googlevideo.com: blocked ttfb=760ms http=404 rst:1
+i.ytimg.com - 3/3
+#   i.ytimg.com: blocked ttfb=251ms http=404
+i9.ytimg.com - 3/3
+#   i9.ytimg.com: blocked ttfb=248ms http=404
+yt4.ggpht.com - 3/3
+#   yt4.ggpht.com: blocked ttfb=271ms http=400
+yt3.ggpht.com - 3/3
+#   yt3.ggpht.com: blocked ttfb=321ms http=400
+googleapis.com - 3/3
+#   googleapis.com: canary ttfb=393ms http=404
+youtube.com - 3/3
+#   youtube.com: blocked ttfb=743ms http=200
+jnn-pa.googleapis.com - 3/3
+#   jnn-pa.googleapis.com: canary ttfb=241ms http=404
+googleusercontent.com - 3/3
+#   googleusercontent.com: canary ttfb=255ms http=404
+youtu.be - 3/3
+#   youtu.be: blocked ttfb=993ms http=200
+signaler-pa.youtube.com - 3/3
+#   signaler-pa.youtube.com: blocked ttfb=372ms http=404
+yt3.googleusercontent.com - 3/3
+#   yt3.googleusercontent.com: blocked ttfb=282ms http=400
+manifest.googlevideo.com - 3/3
+#   manifest.googlevideo.com: blocked ttfb=359ms http=404
+rutube.ru - 0/3
+#   rutube.ru: canary eof:3
+rr1---sn-8ph2xajvh-5xge.googlevideo.com - 0/3
+#   rr1---sn-8ph2xajvh-5xge.googlevideo.com: blocked timeout:3
+ozon.ru - 0/3
+#   ozon.ru: blocked other:3
+youtubei.googleapis.com - 0/3
+#   youtubei.googleapis.com: blocked timeout:3
+
+83/102
+-------------
+-o1 -r-5+se -a1
+# kind=strategy verdict=HARMFUL blocked=68/81 hosts=23/27 ci=74-90% canary=15/21 hosts=5/7 ttfb=425ms order=11 duration=23965ms warmup=fail errors=rst:3,eof:6,refused:1,timeout:6,other:3
+
+rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com - 3/3
+#   rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com: blocked ttfb=182ms http=404
+rr1---sn-4axm-n8vs.googlevideo.com - 3/3
+#   rr1---sn-4axm-n8vs.googlevideo.com: blocked ttfb=216ms http=404
+rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com - 3/3
+#   rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com: blocked ttfb=268ms http=404
+rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com - 3/3
+#   rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com: blocked ttfb=211ms http=404
+rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com - 3/3
+#   rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com: blocked ttfb=394ms http=404
+rr4---sn-jvhnu5g-c35d.googlevideo.com - 3/3
+#   rr4---sn-jvhnu5g-c35d.googlevideo.com: blocked ttfb=176ms http=404
+rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com - 3/3
+#   rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com: blocked ttfb=449ms http=404
+rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com - 3/3
+#   rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com: blocked ttfb=313ms http=404
+redirector.googlevideo.com - 3/3
+#   redirector.googlevideo.com: blocked ttfb=299ms http=404
+rr4---sn-q4flrnsl.googlevideo.com - 3/3
+#   rr4---sn-q4flrnsl.googlevideo.com: blocked ttfb=766ms http=404
+rr10---sn-gvnuxaxjvh-304z.googlevideo.com - 3/3
+#   rr10---sn-gvnuxaxjvh-304z.googlevideo.com: blocked ttfb=247ms http=404
+gosuslugi.ru - 0/3
+#   gosuslugi.ru: canary rst:3
+sberbank.ru - 0/3
+#   sberbank.ru: blocked eof:3
+rr2---sn-q4fl6ndl.googlevideo.com - 3/3
+#   rr2---sn-q4fl6ndl.googlevideo.com: blocked ttfb=930ms http=404
+rr1---sn-q4fl6n6y.googlevideo.com - 3/3
+#   rr1---sn-q4fl6n6y.googlevideo.com: blocked ttfb=539ms http=404
+rr1---sn-xguxaxjvh-gufl.googlevideo.com - 2/3
+#   rr1---sn-xguxaxjvh-gufl.googlevideo.com: blocked ttfb=835ms http=404 refused:1
+ya.ru - 3/3
+#   ya.ru: canary ttfb=527ms http=200
+i.ytimg.com - 3/3
+#   i.ytimg.com: blocked ttfb=280ms http=404
+i9.ytimg.com - 3/3
+#   i9.ytimg.com: blocked ttfb=249ms http=404
+vk.com - 3/3
+#   vk.com: canary ttfb=589ms http=200
+yt3.ggpht.com - 3/3
+#   yt3.ggpht.com: blocked ttfb=365ms http=400
+yt4.ggpht.com - 3/3
+#   yt4.ggpht.com: blocked ttfb=237ms http=400
+googleapis.com - 3/3
+#   googleapis.com: canary ttfb=387ms http=404
+jnn-pa.googleapis.com - 3/3
+#   jnn-pa.googleapis.com: canary ttfb=230ms http=404
+googleusercontent.com - 3/3
+#   googleusercontent.com: canary ttfb=220ms http=404
+signaler-pa.youtube.com - 3/3
+#   signaler-pa.youtube.com: blocked ttfb=339ms http=404
+yt3.googleusercontent.com - 3/3
+#   yt3.googleusercontent.com: blocked ttfb=220ms http=400
+manifest.googlevideo.com - 3/3
+#   manifest.googlevideo.com: blocked ttfb=308ms http=404
+youtube.com - 3/3
+#   youtube.com: blocked ttfb=1042ms http=200
+youtu.be - 3/3
+#   youtu.be: blocked ttfb=1223ms http=200
+rutube.ru - 0/3
+#   rutube.ru: canary eof:3
+rr1---sn-8ph2xajvh-5xge.googlevideo.com - 0/3
+#   rr1---sn-8ph2xajvh-5xge.googlevideo.com: blocked timeout:3
+ozon.ru - 0/3
+#   ozon.ru: blocked other:3
+youtubei.googleapis.com - 0/3
+#   youtubei.googleapis.com: blocked timeout:3
+
+83/102
+-------------
+-f-1 -Qr -n "google.com" -S -a1
+# kind=strategy verdict=HARMFUL blocked=0/81 hosts=0/27 ci=0-5% canary=0/21 hosts=0/7 order=7 duration=1102ms warmup=fail errors=eof:102
+
+rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com - 0/3
+#   rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com: blocked eof:3
+rr1---sn-4axm-n8vs.googlevideo.com - 0/3
+#   rr1---sn-4axm-n8vs.googlevideo.com: blocked eof:3
+rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com - 0/3
+#   rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com: blocked eof:3
+rr10---sn-gvnuxaxjvh-304z.googlevideo.com - 0/3
+#   rr10---sn-gvnuxaxjvh-304z.googlevideo.com: blocked eof:3
+rr1---sn-8ph2xajvh-5xge.googlevideo.com - 0/3
+#   rr1---sn-8ph2xajvh-5xge.googlevideo.com: blocked eof:3
+rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com - 0/3
+#   rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com: blocked eof:3
+rr4---sn-jvhnu5g-c35d.googlevideo.com - 0/3
+#   rr4---sn-jvhnu5g-c35d.googlevideo.com: blocked eof:3
+rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com - 0/3
+#   rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com: blocked eof:3
+rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com - 0/3
+#   rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com: blocked eof:3
+rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com - 0/3
+#   rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com: blocked eof:3
+rr4---sn-q4flrnsl.googlevideo.com - 0/3
+#   rr4---sn-q4flrnsl.googlevideo.com: blocked eof:3
+gosuslugi.ru - 0/3
+#   gosuslugi.ru: canary eof:3
+rr1---sn-xguxaxjvh-gufl.googlevideo.com - 0/3
+#   rr1---sn-xguxaxjvh-gufl.googlevideo.com: blocked eof:3
+ya.ru - 0/3
+#   ya.ru: canary eof:3
+vk.com - 0/3
+#   vk.com: canary eof:3
+redirector.googlevideo.com - 0/3
+#   redirector.googlevideo.com: blocked eof:3
+rr2---sn-q4fl6ndl.googlevideo.com - 0/3
+#   rr2---sn-q4fl6ndl.googlevideo.com: blocked eof:3
+rutube.ru - 0/3
+#   rutube.ru: canary eof:3
+sberbank.ru - 0/3
+#   sberbank.ru: blocked eof:3
+rr1---sn-q4fl6n6y.googlevideo.com - 0/3
+#   rr1---sn-q4fl6n6y.googlevideo.com: blocked eof:3
+youtube.com - 0/3
+#   youtube.com: blocked eof:3
+youtu.be - 0/3
+#   youtu.be: blocked eof:3
+i9.ytimg.com - 0/3
+#   i9.ytimg.com: blocked eof:3
+i.ytimg.com - 0/3
+#   i.ytimg.com: blocked eof:3
+yt4.ggpht.com - 0/3
+#   yt4.ggpht.com: blocked eof:3
+googleapis.com - 0/3
+#   googleapis.com: canary eof:3
+googleusercontent.com - 0/3
+#   googleusercontent.com: canary eof:3
+jnn-pa.googleapis.com - 0/3
+#   jnn-pa.googleapis.com: canary eof:3
+yt3.ggpht.com - 0/3
+#   yt3.ggpht.com: blocked eof:3
+ozon.ru - 0/3
+#   ozon.ru: blocked eof:3
+youtubei.googleapis.com - 0/3
+#   youtubei.googleapis.com: blocked eof:3
+manifest.googlevideo.com - 0/3
+#   manifest.googlevideo.com: blocked eof:3
+yt3.googleusercontent.com - 0/3
+#   yt3.googleusercontent.com: blocked eof:3
+signaler-pa.youtube.com - 0/3
+#   signaler-pa.youtube.com: blocked eof:3
+
+0/102
+-------------
+-a1
+# kind=baseline verdict=BASE blocked=0/81 hosts=0/27 ci=0-5% canary=21/21 hosts=7/7 ttfb=299ms order=1 duration=70342ms warmup=ok errors=timeout:72,tls-handshake:3,other:3,rst:3
+
+rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com - 0/3
+#   rr1---sn-gvnuxaxjvh-o8ge.googlevideo.com: blocked timeout:3
+rr1---sn-4axm-n8vs.googlevideo.com - 0/3
+#   rr1---sn-4axm-n8vs.googlevideo.com: blocked timeout:3
+rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com - 0/3
+#   rr1---sn-u5uuxaxjvhg0-ocje.googlevideo.com: blocked timeout:3
+rr10---sn-gvnuxaxjvh-304z.googlevideo.com - 0/3
+#   rr10---sn-gvnuxaxjvh-304z.googlevideo.com: blocked timeout:3
+rr1---sn-8ph2xajvh-5xge.googlevideo.com - 0/3
+#   rr1---sn-8ph2xajvh-5xge.googlevideo.com: blocked timeout:3
+rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com - 0/3
+#   rr1---sn-ug5onuxaxjvh-p3ul.googlevideo.com: blocked timeout:3
+rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com - 0/3
+#   rr1---sn-ug5onuxaxjvh-n8v6.googlevideo.com: blocked timeout:3
+rr2---sn-q4fl6ndl.googlevideo.com - 0/3
+#   rr2---sn-q4fl6ndl.googlevideo.com: blocked timeout:3
+sberbank.ru - 0/3
+#   sberbank.ru: blocked tls-handshake:3
+gosuslugi.ru - 3/3
+#   gosuslugi.ru: canary ttfb=163ms http=200
+rutube.ru - 3/3
+#   rutube.ru: canary ttfb=223ms http=200
+vk.com - 3/3
+#   vk.com: canary ttfb=513ms http=200
+ozon.ru - 0/3
+#   ozon.ru: blocked other:3
+rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com - 0/3
+#   rr12---sn-gvnuxaxjvh-bvwz.googlevideo.com: blocked timeout:3
+rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com - 0/3
+#   rr5---sn-gvnuxaxjvh-n8vk.googlevideo.com: blocked timeout:3
+rr1---sn-q4fl6n6y.googlevideo.com - 0/3
+#   rr1---sn-q4fl6n6y.googlevideo.com: blocked timeout:3
+rr4---sn-jvhnu5g-c35d.googlevideo.com - 0/3
+#   rr4---sn-jvhnu5g-c35d.googlevideo.com: blocked timeout:3
+youtu.be - 0/3
+#   youtu.be: blocked timeout:3
+jnn-pa.googleapis.com - 3/3
+#   jnn-pa.googleapis.com: canary ttfb=208ms http=404
+rr1---sn-xguxaxjvh-gufl.googlevideo.com - 0/3
+#   rr1---sn-xguxaxjvh-gufl.googlevideo.com: blocked timeout:3
+googleapis.com - 3/3
+#   googleapis.com: canary ttfb=330ms http=404
+googleusercontent.com - 3/3
+#   googleusercontent.com: canary ttfb=215ms http=404
+ya.ru - 3/3
+#   ya.ru: canary ttfb=438ms http=200
+yt3.ggpht.com - 0/3
+#   yt3.ggpht.com: blocked rst:3
+youtube.com - 0/3
+#   youtube.com: blocked timeout:3
+i.ytimg.com - 0/3
+#   i.ytimg.com: blocked timeout:3
+yt4.ggpht.com - 0/3
+#   yt4.ggpht.com: blocked timeout:3
+i9.ytimg.com - 0/3
+#   i9.ytimg.com: blocked timeout:3
+redirector.googlevideo.com - 0/3
+#   redirector.googlevideo.com: blocked timeout:3
+signaler-pa.youtube.com - 0/3
+#   signaler-pa.youtube.com: blocked timeout:3
+youtubei.googleapis.com - 0/3
+#   youtubei.googleapis.com: blocked timeout:3
+yt3.googleusercontent.com - 0/3
+#   yt3.googleusercontent.com: blocked timeout:3
+manifest.googlevideo.com - 0/3
+#   manifest.googlevideo.com: blocked timeout:3
+rr4---sn-q4flrnsl.googlevideo.com - 0/3
+#   rr4---sn-q4flrnsl.googlevideo.com: blocked timeout:3
+
+21/102
+-------------
