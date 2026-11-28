@@ -8,10 +8,6 @@ on:
   pull_request:
   workflow_dispatch:
 
-permissions:
-  contents: read
-  issues: write
-
 env:
   ANDROID_HOME: ${{ github.workspace }}/android-sdk
   ANDROID_SDK_ROOT: ${{ github.workspace }}/android-sdk
@@ -90,22 +86,3 @@ jobs:
         run: |
           echo "### Собранные APK" >> "$GITHUB_STEP_SUMMARY"
           ls -lh app/build/outputs/apk/debug/*.apk 2>/dev/null | awk '{print "- "$9" ("$5")"}' >> "$GITHUB_STEP_SUMMARY" || echo "- (APK не собраны)" >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Report failure diagnostics to issue
-        if: failure() || cancelled()
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          {
-            echo "CI run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-            echo ""
-            echo '```'
-            echo "=== SDK install (tail) ==="
-            tail -20 /tmp/sdk_install.log 2>/dev/null
-            echo "=== Gradle build (compile errors) ==="
-            grep -nE '^e: |^w: |error:|Exception in|Task :app:compile' /tmp/gradle.log 2>/dev/null | head -50
-            echo "=== Gradle build (tail) ==="
-            tail -40 /tmp/gradle.log 2>/dev/null
-            echo '```'
-          } > /tmp/diag.md
-          gh issue create --repo "$GITHUB_REPOSITORY" --title "CI diagnostic $(date +%s)" --body-file /tmp/diag.md || true
