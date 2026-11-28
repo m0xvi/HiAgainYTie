@@ -102,8 +102,10 @@ jobs:
             echo '```'
             echo "=== SDK install (tail) ==="
             tail -20 /tmp/sdk_install.log 2>/dev/null
+            echo "=== Gradle build (compile errors) ==="
+            grep -nE '^e: |^w: |error:|Exception in|Task :app:compile' /tmp/gradle.log 2>/dev/null | head -50
             echo "=== Gradle build (tail) ==="
-            tail -60 /tmp/gradle.log 2>/dev/null
+            tail -40 /tmp/gradle.log 2>/dev/null
             echo '```'
           } > /tmp/diag.md
           gh issue create --repo "$GITHUB_REPOSITORY" --title "CI diagnostic $(date +%s)" --body-file /tmp/diag.md || true
