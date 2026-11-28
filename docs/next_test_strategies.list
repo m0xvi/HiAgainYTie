@@ -1,0 +1,31 @@
+-a1
+-o1 -r-5+se -a1
+-d1 -s1+s -s3+s -s6+s -s9+s -s12+s -s15+s -s20+s -s30+s -a1
+-o1+s -d3+s -a1
+-o3 -d7 -a1
+-d1 -s1:16:1+s -a1
+-d1 -s1:10:2+s -a1
+-d1 -s1:8:3+s -a1
+-d1 -s1:6:4+s -a1
+-d1 -s1:4:6+s -a1
+-s1:8:3+s -a1
+-o1 -s1:8:3+s -a1
+-r-5+se -a1
+-r1+s -a1
+-r1+sm -a1
+-r1+s -r-5+se -a1
+-o3 -a1
+-o1+s -a1
+-a1
+-o1+s -d3+s -r-5+se -a1
+-d1 -s1:8:3+s -r-5+se -a1
+-f-1 -Qr -n {sni} -t2 -a1
+-f-1 -Qr -n {sni} -t3 -a1
+-f-1 -Qr -n {sni} -t4 -a1
+-f-1 -Qr -n {sni} -t5 -a1
+-f-1 -Qr -n {sni} -t6 -a1
+-f-1 -Qr -n {sni} -t7 -a1
+-f-1 -Qr -n {sni} -S -a1
+-o1 -a1 -At,r,s,c -d1 -s1+s -s3+s -s6+s -s9+s -s12+s -s15+s -s20+s -s30+s -a1
+-T3 -o1 -a1 -At,r,s,c -d1 -s1+s -s3+s -s6+s -s9+s -s12+s -s15+s -s20+s -s30+s -a1
+-a1
