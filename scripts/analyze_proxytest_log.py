@@ -4,6 +4,7 @@
 
 Использование:
     python3 scripts/analyze_proxytest_log.py testlast testStrat.txt [--csv out.csv] [--resolve]
+    python3 scripts/analyze_proxytest_log.py proxytest_YYYYMMDD-HHMMSS.json   # отчёт 1.8+ (подробнее)
 
 Что делает:
   1. Разбирает блоки вида
@@ -187,8 +188,11 @@ def lint(cmd: str) -> list[str]:
             warn.append(tag + "-n (fake-sni) без выполняемого -f: опция ни на что не влияет")
         if any(o in ("-t", "--ttl") for o in opts) and not has_fake:
             warn.append(tag + "-t без выполняемого -f: TTL фейков не используется")
-        if any(o in ("-S", "--md5sig") for o in opts) and not has_fake:
-            warn.append(tag + "-S (md5sig) без выполняемого -f: применяется только к фейкам")
+        if any(o in ("-S", "--md5sig") for o in opts):
+            if has_fake:
+                warn.append(tag + "-S (md5sig): во многих Android-ядрах нет TCP_MD5SIG — byedpi рвёт все соединения")
+            else:
+                warn.append(tag + "-S (md5sig) без выполняемого -f: применяется только к фейкам")
         # -f1 шлёт 1 байт фейка, совпадающий с настоящим (0x16) — безвреден при любом TTL
         if has_fake and any(v not in ("1", "1+s") for v in fake_vals):
             ttls = [v for o, v in g if o in ("-t", "--ttl")]
@@ -208,9 +212,11 @@ def lint(cmd: str) -> list[str]:
         if (gi == 0 and kinds == ["split"] and ":" not in effective[0][1]
                 and not any(o in ("-r", "--tlsrec") for o in opts)):
             warn.append("единственный сплит без -r/-o/-d: в логах не даёт эффекта")
-    if len(groups) > 1:
-        warn.append(f"{len(groups) - 1} авто-групп(ы) (-A): при 1 запросе на хост и «тихом» дропе ТСПУ "
-                    "(без RST) триггеры t/r/s/c могут не сработать; оценивать ≥3 запросами или с -T")
+    has_t = any(a == "--timeout" or a.startswith("-T") for a in argv)
+    triggered = any(a.startswith("-A") and len(a) > 2 and any(c in "trsc" for c in a[2:]) for a in argv)
+    if len(groups) > 1 and triggered and not has_t:
+        warn.append(f"{len(groups) - 1} авто-групп(ы) (-A) без -T: при «тихом» дропе переключение ждёт "
+                    "системный таймаут (тест 1.8.0: 59% без -T, 88% с -T3)")
     if re.search(r"(^|\s)-a\d", cmd):
         pass  # -a = UDP-фейки (QUIC); в TCP-тесте не проверяется — см. отчёт
     return warn
@@ -228,13 +234,148 @@ def verdict(blocked_ok, blocked_n, canary_ok, canary_n):
     return "NO-EFFECT"
 
 
+# ---------------------------------------------------------------------------
+# JSON-отчёт приложения 1.8+ («Поделиться отчётом»): все попытки, классы хостов, окружение
+# ---------------------------------------------------------------------------
+
+def _wilson(k: int, n: int, z: float = 1.96):
+    if n == 0:
+        return 0.0, 0.0
+    p = k / n
+    d = 1 + z * z / n
+    c = (p + z * z / (2 * n)) / d
+    h = z * ((p * (1 - p) / n + z * z / (4 * n * n)) ** 0.5) / d
+    return max(0.0, c - h), min(1.0, c + h)
+
+
+def report_json(path: str, show_matrix: bool = True) -> int:
+    import json
+    d = json.load(open(path, encoding="utf-8"))
+    env = d.get("environment") or {}
+    print(f"== {path}")
+    keys = ["time", "app_version", "device", "android", "operator_name", "operator_mccmnc", "network",
+            "link_down_kbps", "ipv6", "private_dns_active", "app_mode", "dns_ip"]
+    print(" окружение: " + ", ".join(f"{k}={env.get(k)}" for k in keys if k in env))
+    st = d.get("settings") or {}
+    print(" настройки: " + ", ".join(f"{k}={st.get(k)}" for k in
+                                     ["requests", "timeout_s", "concurrency", "delay_s", "shuffle_seed", "control_cmd"]))
+    if d.get("drift"):
+        print(" дрейф: " + d["drift"])
+
+    runs = sorted(d.get("strategies", []), key=lambda s: s.get("runOrder", 0))
+    cls = {h["host"]: h["hostClass"] for h in d.get("hosts", [])}
+    work = [r for r in runs if r.get("kind") != "baseline"]
+
+    # заблокированные, не открывшиеся ни разу — вне знаменателя
+    never = [h for h, c in cls.items() if c == "blocked" and len(work) >= 5 and
+             all(next((x["successCount"] for x in r["siteResults"] if x["site"] == h), 0) == 0 for r in work)]
+    for h in never:
+        cls[h] = "unreachable"
+    by = collections.defaultdict(list)
+    for h, c in cls.items():
+        by[c].append(h)
+    for c in ("dead", "canary", "blocked", "unreachable"):
+        if by.get(c):
+            print(f" {c} ({len(by[c])}): " + ", ".join(by[c]))
+
+    def errs_of(h):
+        e = collections.Counter()
+        for r in work:
+            for x in r["siteResults"]:
+                if x["site"] == h:
+                    for a in x.get("attempts") or []:
+                        if not a.get("ok"):
+                            e[(a.get("error") or "?") + (": " + a["message"][:70] if a.get("message") else "")] += 1
+        return e
+
+    for h in by.get("unreachable", []):
+        print(f"   {h}: " + "; ".join(f"{k} ×{v}" for k, v in errs_of(h).most_common(2)))
+
+    blocked = set(by.get("blocked", []))
+    canary = set(by.get("canary", []))
+    rows = []
+    for r in runs:
+        sr = {x["site"]: x for x in r["siteResults"]}
+        bS = sum(sr[h]["successCount"] for h in blocked if h in sr)
+        bT = sum(sr[h]["totalCount"] for h in blocked if h in sr)
+        cS = sum(sr[h]["successCount"] for h in canary if h in sr)
+        cT = sum(sr[h]["totalCount"] for h in canary if h in sr)
+        broken = [h for h in canary if h in sr and sr[h]["successCount"] == 0]
+        lo, hi = _wilson(bS, bT)
+        ttfb = [a["ttfbMs"] for x in sr.values() for a in (x.get("attempts") or []) if a.get("ok")]
+        v = "BASE" if r.get("kind") == "baseline" else verdict(bS, bT, cS, cT)
+        rows.append(dict(order=r.get("runOrder"), kind=r.get("kind"), cmd=r["command"], v=v, bS=bS, bT=bT,
+                         lo=lo, hi=hi, cS=cS, cT=cT, broken=broken,
+                         ttfb=int(statistics.median(ttfb)) if ttfb else 0, sr=sr))
+
+    print("\n== Стратегии (вердикт по классам; ДИ — 95% Вилсона; TTFB — медиана) ==")
+    rank = {"TOP": 0, "OK": 1, "NO-EFFECT": 2, "HARMFUL": 3, "BASE": 4}
+    for x in sorted(rows, key=lambda x: (rank.get(x["v"], 2), -(x["bS"] / x["bT"] if x["bT"] else 0), x["ttfb"])):
+        pct = 100 * x["bS"] // x["bT"] if x["bT"] else 0
+        br = (" ломает: " + ",".join(sorted(x["broken"]))) if x["broken"] else ""
+        print(f" #{x['order']:<2} {x['kind'][:5]:5s} [{x['v']:9s}] blk {x['bS']:3d}/{x['bT']:<3d} {pct:3d}% "
+              f"({100*x['lo']:.0f}–{100*x['hi']:.0f}) can {x['cS']}/{x['cT']} ttfb {x['ttfb']:4d}  {x['cmd']}{br}")
+
+    # повторяемость: одна команда в нескольких прогонах (контроль, финал)
+    rep = collections.defaultdict(list)
+    for x in rows:
+        if x["kind"] != "baseline":
+            rep[x["cmd"]].append(x)
+    multi = {c: v for c, v in rep.items() if len(v) > 1}
+    if multi:
+        print("\n== Повторяемость (одна команда — несколько прогонов) ==")
+        for c, v in multi.items():
+            series = " → ".join("%d%%/%d" % (100 * x["bS"] // max(1, x["bT"]), x["cS"]) for x in v)
+            print(f" {series}  {c}")
+
+    # трудные хосты: какие стратегии их открывают
+    print("\n== Трудные заблокированные хосты (открыты < 60% стратегий) ==")
+    for h in sorted(blocked):
+        opened = [x for x in rows if x["kind"] != "baseline" and h in x["sr"] and x["sr"][h]["successCount"] > 0]
+        share = len(opened) / max(1, len([x for x in rows if x["kind"] != "baseline"]))
+        if share < 0.6:
+            cmds_ = sorted({x["cmd"] for x in opened})[:6]
+            print(f" {h} ({len(opened)}/{len(work)}): " + " | ".join(cmds_))
+
+    # кто ломает канарейки и как
+    print("\n== Канарейки: какие стратегии их роняют и с какой ошибкой ==")
+    for h in sorted(canary):
+        bad = []
+        for x in rows:
+            s_ = x["sr"].get(h)
+            if s_ and s_["successCount"] == 0:
+                e = collections.Counter(a.get("error") for a in s_.get("attempts") or [] if not a.get("ok"))
+                bad.append(f"{x['cmd']} [{','.join(k for k in e if k)}]")
+        if bad:
+            print(f" {h}: {len(bad)} стратегий: " + " | ".join(bad[:8]))
+
+    if show_matrix:
+        print("\n== Матрица хост × прогон (успехи из N; столбцы — порядок прогона) ==")
+        print(" " * 44 + " ".join(f"{x['order']:>2}" for x in rows))
+        for h in cls:
+            line = []
+            for x in rows:
+                s_ = x["sr"].get(h)
+                line.append(f"{s_['successCount'] if s_ else '-':>2}")
+            print(f" {h[:34]:34} {cls[h][:8]:8} " + " ".join(line))
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("logs", nargs="+")
     ap.add_argument("--csv")
     ap.add_argument("--resolve", action="store_true", help="проверить DNS для dead-хостов")
     ap.add_argument("--lint-only", action="store_true")
+    ap.add_argument("--no-matrix", action="store_true")
     args = ap.parse_args()
+
+    jsons = [p for p in args.logs if p.endswith(".json")]
+    for p in jsons:
+        report_json(p, show_matrix=not args.no_matrix)
+    args.logs = [p for p in args.logs if not p.endswith(".json")]
+    if not args.logs:
+        return 0
 
     runs = []
     for p in args.logs:

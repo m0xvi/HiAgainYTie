@@ -118,6 +118,8 @@ data class HostInfo(
         const val CLASS_DEAD = "dead"
         const val CLASS_CANARY = "canary"
         const val CLASS_BLOCKED = "blocked"
+        /** не открылся ни разу по не-DPI причине (сертификат, редиректы) или ни одной стратегией */
+        const val CLASS_UNREACHABLE = "unreachable"
     }
 }
 
@@ -195,6 +197,8 @@ object StrategyScoring {
             )
         }
         if (s.canaryTotal > 0) parts.add("канарейки ${s.canarySuccess}/${s.canaryTotal}")
+        val broken = s.siteResults.filter { it.hostClass == HostInfo.CLASS_CANARY && it.successCount == 0 }
+        if (broken.isNotEmpty()) parts.add("ломает: " + broken.take(4).joinToString(", ") { it.site })
         if (s.avgTtfbMs > 0) parts.add("TTFB ${s.avgTtfbMs} мс")
         val errs = s.errorSummary
         if (!errs.isNullOrEmpty()) {

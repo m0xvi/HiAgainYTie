@@ -27,6 +27,13 @@ object YoutubeNodeUtils {
     const val LIST_ID = "my_youtube_node"
     const val LIST_NAME = "Мой узел YouTube"
 
+    /** Стратегии, открывавшие redirector.googlevideo.com в тестах 1.8.0 (Билайн). */
+    private val FALLBACK_STRATEGIES = listOf(
+        "-d1 -s1+s -d2+s -s3+s -d6+s -s12+s -d14+s -s20+s -d24+s -s30+s -a1",
+        "-d1 -s1:10:2+s -a1",
+        "-o3 -a1"
+    )
+
     data class NodeInfo(
         val raw: String?,
         val nodes: List<String>,
@@ -144,21 +151,42 @@ object YoutubeNodeUtils {
         errors.add("напрямую: $errDirect")
 
         if (appStatus.first != AppStatus.Running) {
+            // Текущая стратегия может не открывать redirector (тест 1.8.0: таймаут) — пробуем
+            // её, а затем проверенные стратегии; настройки восстанавливаем в finally.
+            val savedArgs = prefs.getString("byedpi_cmd_args", null)
+            val savedEnable = prefs.getBoolean("byedpi_enable_cmd_settings", false)
+            val candidates = listOf<String?>(null) + FALLBACK_STRATEGIES
             try {
-                ServiceManager.start(context, Mode.Proxy)
-                if (waitFor(AppStatus.Running)) {
-                    delay(500)
-                    val (raw, err) = fetch(socks, 7000)
-                    if (raw != null && err == null) return@withContext finish(raw, "прокси с текущей стратегией")
-                    errors.add("через прокси с текущей стратегией: $err")
-                } else {
-                    errors.add("не удалось запустить прокси")
+                for (cmd in candidates) {
+                    if (cmd != null) {
+                        prefs.edit()
+                            .putString("byedpi_cmd_args", cmd)
+                            .putBoolean("byedpi_enable_cmd_settings", true)
+                            .commit()
+                    }
+                    val label = if (cmd == null) "текущая стратегия" else cmd
+                    ServiceManager.start(context, Mode.Proxy)
+                    if (waitFor(AppStatus.Running)) {
+                        delay(500)
+                        val (raw, err) = fetch(socks, 7000)
+                        ServiceManager.stop(context)
+                        waitFor(AppStatus.Halted)
+                        if (raw != null && err == null) return@withContext finish(raw, "прокси: $label")
+                        errors.add("прокси ($label): $err")
+                    } else {
+                        errors.add("не удалось запустить прокси ($label)")
+                        break
+                    }
                 }
             } finally {
                 if (appStatus.first == AppStatus.Running) {
                     ServiceManager.stop(context)
                     waitFor(AppStatus.Halted)
                 }
+                prefs.edit()
+                    .putString("byedpi_cmd_args", savedArgs)
+                    .putBoolean("byedpi_enable_cmd_settings", savedEnable)
+                    .commit()
             }
         }
 

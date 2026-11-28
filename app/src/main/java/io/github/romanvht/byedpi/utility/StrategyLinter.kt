@@ -173,8 +173,18 @@ object StrategyLinter {
             if (opts.any { it == "-t" || it == "--ttl" } && !hasFake) {
                 warn.add(Issue(Severity.INFO, tag + "-t без выполняемого -f: TTL фейков не используется"))
             }
-            if (opts.any { it == "-S" || it == "--md5sig" } && !hasFake) {
-                warn.add(Issue(Severity.INFO, tag + "-S (md5sig) без выполняемого -f: применяется только к фейкам"))
+            if (opts.any { it == "-S" || it == "--md5sig" }) {
+                if (hasFake) {
+                    warn.add(
+                        Issue(
+                            Severity.ERROR,
+                            tag + "-S (md5sig): во многих Android-ядрах нет TCP_MD5SIG — byedpi рвёт ВСЕ соединения " +
+                                "(тест 1.8.0, Samsung/Android 17: 0/102 за 1 с)"
+                        )
+                    )
+                } else {
+                    warn.add(Issue(Severity.INFO, tag + "-S (md5sig) без выполняемого -f: применяется только к фейкам"))
+                }
             }
             // -f1 шлёт 1 байт фейка, совпадающий с настоящим (0x16) — безвреден при любом TTL
             if (hasFake && fakeVals.any { it != "1" && it != "1+s" }) {
@@ -187,7 +197,7 @@ object StrategyLinter {
                         Issue(
                             Severity.ERROR,
                             tag + "фейк с TTL=$ttl$def: в логах такие фейки ломают даже незаблокированные хосты " +
-                                "(задайте -t4…-t7 или -S)"
+                                "(задайте -t4…-t7)"
                         )
                     )
                 }
@@ -215,12 +225,14 @@ object StrategyLinter {
                 warn.add(Issue(Severity.INFO, "единственный сплит без -r/-o/-d: в логах не даёт эффекта"))
             }
         }
-        if (groups.size > 1) {
+        val hasTimeout = argv.any { it == "--timeout" || (it.startsWith("-T") && it.length > 2) || it == "-T" }
+        val triggered = argv.any { it.startsWith("-A") && it.length > 2 && it.substring(2).any { c -> c in "trsc" } }
+        if (groups.size > 1 && triggered && !hasTimeout) {
             warn.add(
                 Issue(
                     Severity.INFO,
-                    "${groups.size - 1} авто-групп(ы) (-A): при 1 запросе на хост и «тихом» дропе ТСПУ " +
-                        "(без RST) триггеры t/r/s/c могут не сработать; оценивать ≥3 запросами или с -T"
+                    "${groups.size - 1} авто-групп(ы) (-A) без -T: при «тихом» дропе ТСПУ (без RST) переключение " +
+                        "ждёт системный таймаут — в тесте 1.8.0 тот же набор дал 59% без -T и 88% с -T3"
                 )
             )
         }

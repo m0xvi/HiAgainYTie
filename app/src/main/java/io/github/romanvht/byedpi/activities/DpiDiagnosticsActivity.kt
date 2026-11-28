@@ -236,6 +236,7 @@ class DpiDiagnosticsActivity : BaseActivity() {
         log("")
 
         diagnosticJob = lifecycleScope.launch(Dispatchers.IO) {
+            TestReportUtils.LogcatRecorder.start(this@DpiDiagnosticsActivity, LOGCAT_FILE)
             try {
                 val ip = prefs.getStringNotNull("byedpi_proxy_ip", "127.0.0.1")
                 val port = prefs.getIntStringNotNull("byedpi_proxy_port", 1080)
@@ -264,6 +265,7 @@ class DpiDiagnosticsActivity : BaseActivity() {
                 )
 
                 // Фейк-пробы с -t5: с TTL 8 по умолчанию фейки ломали даже незаблокированные хосты.
+                // -S (md5sig) убран: на Android-ядрах без TCP_MD5SIG он рвёт все соединения (тест 1.8.0).
                 val probes = listOf(
                     Probe("1. Прямой запрос (без обхода, база)", "direct", "-a1"),
                     Probe("2. Сплит в середине SNI (-s1+sm)", "split_mid", "-s1+sm -a1"),
@@ -273,7 +275,7 @@ class DpiDiagnosticsActivity : BaseActivity() {
                     Probe("6. ТСПУ-профиль (-Qr -o1 -d3+s -r-5+se)", "tspu_best", "-Qr -o1 -d3+s -r-5+se -a1"),
                     Probe("7. Фейк-SNI gosuslugi.ru, TTL 5", "fake_gosuslugi", "-n \"gosuslugi.ru\" -Qr -f-1 -t5 -a1"),
                     Probe("8. Фейк-SNI ya.ru, TTL 5", "fake_yaru", "-n \"ya.ru\" -Qr -f-1 -t5 -a1"),
-                    Probe("9. Фейк-SNI vk.com, md5sig", "fake_vk_md5", "-n \"vk.com\" -Qr -f-1 -S -a1"),
+                    Probe("9. Только OOB (-o3)", "oob_only", "-o3 -a1"),
                     Probe("10. Топ: -o3 -d7", "top_o3d7", "-o3 -d7 -a1"),
                     Probe("11. Топ: -o1+s -d3+s", "top_o1d3", "-o1+s -d3+s -a1"),
                     Probe("12. Топ: -r5+s -s25+s (+ -A)", "top_r5s25", "-r5+s -s25+s -a1 -At,r,s,c -s50 -r5+s -s50+s -a1"),
@@ -460,6 +462,7 @@ class DpiDiagnosticsActivity : BaseActivity() {
                 }
             } finally {
                 restoreCmd()
+                TestReportUtils.LogcatRecorder.stop()
             }
         }
     }
@@ -735,7 +738,10 @@ class DpiDiagnosticsActivity : BaseActivity() {
                     this@DpiDiagnosticsActivity,
                     listOf(
                         "dpi_diagnostics_$stamp.txt" to text,
-                        "logcat_$stamp.txt" to TestReportUtils.collectLogcat()
+                        "logcat_$stamp.txt" to (
+                            (if (isRunning) null else TestReportUtils.LogcatRecorder.read(this@DpiDiagnosticsActivity, LOGCAT_FILE))
+                                ?: TestReportUtils.collectLogcat()
+                            )
                     )
                 )
                 withContext(Dispatchers.Main) {
@@ -747,5 +753,9 @@ class DpiDiagnosticsActivity : BaseActivity() {
                 }
             }
         }
+    }
+
+    companion object {
+        private const val LOGCAT_FILE = "logcat_diag_live.txt"
     }
 }

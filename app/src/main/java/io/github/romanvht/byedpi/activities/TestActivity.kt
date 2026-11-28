@@ -3,6 +3,7 @@ package io.github.romanvht.byedpi.activities
 import android.content.Intent
 import android.net.VpnService
 import android.os.Bundle
+import android.util.Log
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
@@ -77,7 +78,11 @@ class TestActivity : BaseActivity() {
         var startedAt: Long = 0,
         var finishedAt: Long = 0,
         var baselineCanaryRate: Double = 0.0,
-        var summary: String? = null
+        var summary: String? = null,
+        /** окружение на момент старта теста (после остановки VPN-сервиса) */
+        var environment: Map<String, Any?>? = null,
+        /** заблокированные хосты, не открывшиеся ни одной стратегией (исключены из знаменателя) */
+        var unreachable: List<String> = emptyList()
     )
 
     private var meta = TestMeta()
@@ -441,6 +446,16 @@ class TestActivity : BaseActivity() {
             // После остановки VPN-сервиса сеть перестраивается — выждать (иначе «direct 0/5»)
             delay(1500)
 
+            // Окружение фиксируем на старте: к моменту «Поделиться» VPN уже снова поднят
+            meta.environment = try {
+                TestReportUtils.environment(this@TestActivity)
+            } catch (_: Exception) {
+                null
+            }
+            // logcat пишем в файл весь прогон (кольцевой буфер хранит только последние минуты)
+            TestReportUtils.LogcatRecorder.start(this@TestActivity)
+            Log.i(RUN_TAG, "=== test start: ${cmds.size} strategies, ${sites.size} sites, seed=$seed")
+
             // ---------- 1. DNS: отсев несуществующих хостов ----------
             setProgress("Базовая проверка: DNS ${sites.size} хостов…")
             val infos = classifyDns(sites)
@@ -474,7 +489,14 @@ class TestActivity : BaseActivity() {
                         val info = infos[sr.site] ?: continue
                         info.baselineSuccess = sr.successCount
                         info.baselineTotal = sr.totalCount
-                        info.hostClass = if (sr.successCount > 0) HostInfo.CLASS_CANARY else HostInfo.CLASS_BLOCKED
+                        val failErrors = sr.attempts.orEmpty().filter { !it.ok }.mapNotNull { it.error }
+                        info.hostClass = when {
+                            sr.successCount > 0 -> HostInfo.CLASS_CANARY
+                            // сервер ответил, но ответ не принят (сертификат/редиректы) — это не DPI
+                            failErrors.isNotEmpty() && failErrors.all { it in SiteCheckUtils.NON_DPI_ERRORS } ->
+                                HostInfo.CLASS_UNREACHABLE
+                            else -> HostInfo.CLASS_BLOCKED
+                        }
                     }
                     hostInfos = infos
                     computeStats(baseline)
@@ -488,7 +510,11 @@ class TestActivity : BaseActivity() {
             meta.baselineCanaryRate = baselineCanaryRate
 
             val canaries = infos.values.filter { it.hostClass == HostInfo.CLASS_CANARY }
-            val warmupUrl = canaries.firstOrNull()?.let { "https://" + DnsUtils.hostOf(it.host) }
+            // Прогрев — на «живучую» канарейку: gosuslugi.ru роняют почти все стратегии
+            // (в тесте 1.8.0 прогрев «не прошёл» у 45 из 56 стратегий только из-за этого)
+            val warmupHost = WARMUP_PREFERRED.firstOrNull { p -> canaries.any { DnsUtils.hostOf(it.host) == p } }
+                ?: canaries.firstOrNull { DnsUtils.hostOf(it.host) !in WARMUP_AVOID }?.let { DnsUtils.hostOf(it.host) }
+            val warmupUrl = warmupHost?.let { "https://$it" }
 
             // ---------- 3. Основной прогон ----------
             val planned = plan.items
@@ -582,6 +608,7 @@ class TestActivity : BaseActivity() {
 
         strategy.runOrder = ++runCounter
         strategy.startedAt = System.currentTimeMillis()
+        Log.i(RUN_TAG, "=== run #${strategy.runOrder} [${strategy.kindOrDefault}] ${strategy.command}")
         strategy.warmupOk = if (warmupUrl != null) siteChecker.warmUp(warmupUrl, 3) else siteChecker.warmUp()
         strategy.totalRequests = testSites.size * requestsCount
 
@@ -621,6 +648,11 @@ class TestActivity : BaseActivity() {
         withContext(Dispatchers.Main) {
             computeStats(strategy)
             strategy.isCompleted = true
+            Log.i(
+                RUN_TAG,
+                "=== done #${strategy.runOrder}: ${strategy.verdict} blocked=${strategy.blockedSuccess}/${strategy.blockedTotal} " +
+                    "canary=${strategy.canarySuccess}/${strategy.canaryTotal} ${strategy.durationMs}ms"
+            )
             strategyAdapter.updateStrategies(strategies, sortByPercentage = true)
             saveResults(strategies)
         }
@@ -654,7 +686,7 @@ class TestActivity : BaseActivity() {
             val cls = hostInfos[sr.site]?.hostClass ?: sr.hostClass
             sr.hostClass = cls
             when (cls) {
-                HostInfo.CLASS_DEAD -> Unit
+                HostInfo.CLASS_DEAD, HostInfo.CLASS_UNREACHABLE -> Unit
                 HostInfo.CLASS_CANARY -> {
                     cS += sr.successCount
                     cT += sr.totalCount
@@ -726,6 +758,35 @@ class TestActivity : BaseActivity() {
         strategies.filter { it.isCompleted }.forEach { computeStats(it) }
     }
 
+    /**
+     * Заблокированные хосты, которые не открыла НИ ОДНА стратегия, не различают стратегии,
+     * но занижают все проценты (в тесте 1.8.0: sberbank.ru — УЦ Минцифры, ozon.ru — цикл редиректов).
+     * Переводим их в «недоступные» и пересчитываем. Вызывать на главном потоке.
+     */
+    private fun refineUnreachable() {
+        val runs = strategies.filter { it.isCompleted && it.kindOrDefault != StrategyResult.KIND_BASELINE }
+        if (runs.size < 5) return
+        val infos = hostInfos
+        val never = infos.values.filter { it.hostClass == HostInfo.CLASS_BLOCKED }.map { it.host }.filter { h ->
+            runs.all { r -> r.siteResults.firstOrNull { it.site == h }?.successCount == 0 }
+        }
+        val alreadyUnreachable = infos.values.filter { it.hostClass == HostInfo.CLASS_UNREACHABLE }.map { it.host }
+        val all = alreadyUnreachable + never
+        if (all.isEmpty()) return
+        meta.unreachable = all.map { h ->
+            val errs = HashMap<String, Int>()
+            runs.forEach { r ->
+                r.siteResults.firstOrNull { it.site == h }?.errors?.forEach { (k, v) -> errs[k] = (errs[k] ?: 0) + v }
+            }
+            val top = errs.entries.sortedByDescending { it.value }.take(2).joinToString(",") { "${it.key}:${it.value}" }
+            if (top.isEmpty()) h else "$h ($top)"
+        }
+        if (never.isEmpty()) return
+        never.forEach { infos[it]?.hostClass = HostInfo.CLASS_UNREACHABLE }
+        meta.hosts = infos.values.toList()
+        strategies.filter { it.isCompleted }.forEach { computeStats(it) }
+    }
+
     /** Контроль дрейфа по контрольным пробам. Вызывать на главном потоке. */
     private fun computeDrift(): String? {
         val ctrl = strategies.filter { it.kindOrDefault == StrategyResult.KIND_CONTROL && it.isCompleted }
@@ -757,10 +818,15 @@ class TestActivity : BaseActivity() {
                 append("\nХосты: заблок. ${infos.count { it.hostClass == HostInfo.CLASS_BLOCKED }}, ")
                 append("канарейки ${infos.count { it.hostClass == HostInfo.CLASS_CANARY }}, ")
                 append("мёртвые ${infos.count { it.hostClass == HostInfo.CLASS_DEAD }}")
+                val un = infos.count { it.hostClass == HostInfo.CLASS_UNREACHABLE }
+                if (un > 0) append(", недоступные $un")
             }
             if (meta.duplicates.isNotEmpty()) append("\nДубликатов пропущено: ${meta.duplicates.size}")
             if (meta.skipped.isNotEmpty()) append("\nПропущено по линтеру: ${meta.skipped.size}")
             meta.drift?.let { append("\n").append(it) }
+            if (meta.unreachable.isNotEmpty()) {
+                append("\nНе открылись ни разу (вне знаменателя): ").append(meta.unreachable.joinToString("; "))
+            }
         }
     }
 
@@ -781,6 +847,7 @@ class TestActivity : BaseActivity() {
         lifecycleScope.launch(Dispatchers.IO) {
             isTesting = false
             restoreSavedSettings()
+            Log.i(RUN_TAG, "=== test stop")
 
             testJob?.cancel()
             testJob = null
@@ -795,6 +862,7 @@ class TestActivity : BaseActivity() {
                 ) {
                     posthocClassify()
                 }
+                refineUnreachable()
                 meta.drift = computeDrift()
                 meta.finishedAt = System.currentTimeMillis()
                 meta.summary = buildSummary()
@@ -809,6 +877,9 @@ class TestActivity : BaseActivity() {
                 saveResults(strategies)
                 saveMeta(meta)
             }
+            // дать logcat дописать последние строки и остановить запись
+            delay(500)
+            TestReportUtils.LogcatRecorder.stop()
         }
     }
 
@@ -929,10 +1000,12 @@ class TestActivity : BaseActivity() {
         if (meta.startedAt > 0) sb.appendLine("# started: ${TestReportUtils.iso(meta.startedAt)}")
         if (meta.finishedAt > 0) sb.appendLine("# finished: ${TestReportUtils.iso(meta.finishedAt)}")
         if (meta.settings.isNotEmpty()) {
-            sb.appendLine("# settings: " + meta.settings.entries.joinToString(", ") { "${it.key}=${it.value}" })
+            // после загрузки из JSON числа становятся Double (3.0, 1.79E12) — печатаем целыми
+            fun fmt(v: Any?): String = if (v is Double && v % 1.0 == 0.0) v.toLong().toString() else v.toString()
+            sb.appendLine("# settings: " + meta.settings.entries.joinToString(", ") { "${it.key}=${fmt(it.value)}" })
         }
         if (infos.isNotEmpty()) {
-            for (cls in listOf(HostInfo.CLASS_DEAD, HostInfo.CLASS_CANARY, HostInfo.CLASS_BLOCKED)) {
+            for (cls in listOf(HostInfo.CLASS_DEAD, HostInfo.CLASS_CANARY, HostInfo.CLASS_BLOCKED, HostInfo.CLASS_UNREACHABLE)) {
                 val hs = infos.filter { it.hostClass == cls }
                 sb.appendLine("# hosts $cls (${hs.size}): " + hs.joinToString(", ") { it.host })
             }
@@ -943,6 +1016,7 @@ class TestActivity : BaseActivity() {
         if (meta.duplicates.isNotEmpty()) sb.appendLine("# duplicates skipped: " + meta.duplicates.joinToString(" | "))
         if (meta.skipped.isNotEmpty()) sb.appendLine("# lint skipped: " + meta.skipped.joinToString(" | "))
         meta.drift?.let { sb.appendLine("# drift: $it") }
+        if (meta.unreachable.isNotEmpty()) sb.appendLine("# never opened: " + meta.unreachable.joinToString("; "))
         sb.appendLine("-------------")
 
         completed.forEach { strategy ->
@@ -996,6 +1070,12 @@ class TestActivity : BaseActivity() {
             "finished" to if (meta.finishedAt > 0) TestReportUtils.iso(meta.finishedAt) else null,
             "baseline_canary_rate" to baselineCanaryRate,
             "drift" to meta.drift,
+            "never_opened" to meta.unreachable,
+            "environment_at_share" to try {
+                TestReportUtils.environment(this)
+            } catch (_: Exception) {
+                null
+            },
             "duplicates_skipped" to meta.duplicates,
             "lint_skipped" to meta.skipped,
             "hosts" to hostInfos.values.toList(),
@@ -1014,7 +1094,7 @@ class TestActivity : BaseActivity() {
 
         lifecycleScope.launch(Dispatchers.Default) {
             val text = try {
-                buildTextLog(TestReportUtils.environment(this@TestActivity))
+                buildTextLog(meta.environment ?: TestReportUtils.environment(this@TestActivity))
             } catch (_: Exception) {
                 buildTextLog(null)
             }
@@ -1036,14 +1116,19 @@ class TestActivity : BaseActivity() {
         Toast.makeText(this, "Готовлю отчёт…", Toast.LENGTH_SHORT).show()
         lifecycleScope.launch(Dispatchers.IO) {
             try {
-                val env = TestReportUtils.environment(this@TestActivity)
+                val env = meta.environment ?: TestReportUtils.environment(this@TestActivity)
                 val stamp = TestReportUtils.fileStamp()
+                val logcat = if (isTesting) {
+                    TestReportUtils.collectLogcat()
+                } else {
+                    TestReportUtils.LogcatRecorder.read(this@TestActivity) ?: TestReportUtils.collectLogcat()
+                }
                 val files = TestReportUtils.writeReportFiles(
                     this@TestActivity,
                     listOf(
                         "proxytest_$stamp.json" to buildJsonReport(env),
                         "proxytest_$stamp.txt" to buildTextLog(env),
-                        "logcat_$stamp.txt" to TestReportUtils.collectLogcat()
+                        "logcat_$stamp.txt" to logcat
                     )
                 )
                 withContext(Dispatchers.Main) {
@@ -1086,11 +1171,12 @@ class TestActivity : BaseActivity() {
         AlertDialog.Builder(this)
             .setTitle("Набор для следующего теста")
             .setMessage(
-                "Загрузить $count стратегий (эталоны, сетка нарезки, изоляция -r/-o, калибровка TTL фейков, " +
-                    "-A с -T) в «Свой список стратегий»?\n\n" +
+                "Загрузить $count стратегий в «Свой список стратегий»? Что проверяем: число частей нарезки " +
+                    "при -d1, роль -d1, OOB только для googlevideo (-H) и -A с -T3.\n\n" +
                     "Рекомендуемые настройки: 3 запроса на хост, таймаут 6 с, 8 параллельных запросов, " +
                     "пауза 2 с, базовый прогон, перемешивание, контроль, финал топ-5.\n\n" +
-                    "Перед тестом полезно: ⋮ → «Мой узел YouTube» — добавить свой узел googlevideo в проверку."
+                    "После загрузки откроется поиск ВАШЕГО узла YouTube — добавьте его в проверку: " +
+                    "в прошлом тесте один узел Билайна (sn-8ph2xajvh) открывался только с OOB."
             )
             .setPositiveButton("Загрузить + настройки") { _, _ ->
                 prefs.edit(commit = true) {
@@ -1106,6 +1192,7 @@ class TestActivity : BaseActivity() {
                     putString("byedpi_proxytest_final_top", "5")
                 }
                 Toast.makeText(this, "Набор загружен ($count стратегий)", Toast.LENGTH_SHORT).show()
+                findYoutubeNode()
             }
             .setNeutralButton("Только список") { _, _ ->
                 prefs.edit(commit = true) {
@@ -1156,5 +1243,8 @@ class TestActivity : BaseActivity() {
         private const val KEY_SAVED_CMD_ENABLE = "proxytest_saved_cmd_enable"
         private const val KEY_HAS_SAVED = "proxytest_has_saved"
         private const val KEY_DEFAULTS_V2 = "proxytest_defaults_v2"
+        private const val RUN_TAG = "TestRun"
+        private val WARMUP_PREFERRED = listOf("ya.ru", "vk.com", "googleapis.com", "mail.ru")
+        private val WARMUP_AVOID = setOf("gosuslugi.ru", "rutube.ru", "sberbank.ru")
     }
 }

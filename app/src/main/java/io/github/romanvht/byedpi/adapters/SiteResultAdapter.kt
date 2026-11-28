@@ -33,6 +33,7 @@ class SiteResultAdapter : RecyclerView.Adapter<SiteResultAdapter.SiteViewHolder>
             HostInfo.CLASS_CANARY -> "🐤 "
             HostInfo.CLASS_BLOCKED -> "🔒 "
             HostInfo.CLASS_DEAD -> "💀 "
+            HostInfo.CLASS_UNREACHABLE -> "🚫 "
             else -> ""
         }
         holder.siteTextView.text = badge + site.site

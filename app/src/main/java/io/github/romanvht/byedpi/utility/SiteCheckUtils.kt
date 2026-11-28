@@ -156,7 +156,9 @@ class SiteCheckUtils(
             connection = url.openConnection(proxy) as HttpURLConnection
             connection.connectTimeout = timeoutMs
             connection.readTimeout = timeoutMs
-            connection.instanceFollowRedirects = true
+            // Редиректы не следуем: любой HTTP-ответ = сервер достигнут через DPI.
+            // (ozon.ru и др. уходят в цикл редиректов с антибот-cookie — 1.8.0 считал это ошибкой)
+            connection.instanceFollowRedirects = false
             connection.setRequestProperty("Connection", "close")
 
             responseCode = connection.responseCode
@@ -171,7 +173,7 @@ class SiteCheckUtils(
 
             var readError: Exception? = null
             try {
-                val inputStream = if (responseCode in 200..299) connection.inputStream else connection.errorStream
+                val inputStream = if (responseCode < 400) connection.inputStream else connection.errorStream
                 if (inputStream != null) {
                     val buffer = ByteArray(8192)
                     var bytesRead: Int
@@ -238,6 +240,8 @@ class SiteCheckUtils(
             val msg = (e.message ?: "").lowercase()
             return when {
                 e is UnknownHostException -> "dns"
+                isCertError(e) -> "tls-cert"
+                e is java.net.ProtocolException && msg.contains("follow-up") -> "redirect-loop"
                 e is SocketTimeoutException || msg.contains("timed out") || msg.contains("timeout") ->
                     if (afterHeaders) "stall" else "timeout"
                 msg.contains("reset") -> "rst"
@@ -255,6 +259,29 @@ class SiteCheckUtils(
             }
         }
 
+        /** Ошибка проверки сертификата: TLS дошёл до сервера, но цепочке не доверяем (напр., УЦ Минцифры). */
+        private fun isCertError(e: Throwable): Boolean {
+            var t: Throwable? = e
+            var depth = 0
+            while (t != null && depth < 6) {
+                if (t is java.security.cert.CertificateException) return true
+                if (t is javax.net.ssl.SSLPeerUnverifiedException) return true
+                val m = (t.message ?: "").lowercase()
+                if (m.contains("trust anchor") || m.contains("certpathvalidator") ||
+                    m.contains("not verified") || m.contains("certificate")
+                ) return true
+                t = t.cause
+                depth++
+            }
+            return false
+        }
+
+        /**
+         * Ошибки, которые не связаны с DPI (сервер ответил, но клиент не принял ответ).
+         * Хост, у которого база падает только так, не считается «заблокированным».
+         */
+        val NON_DPI_ERRORS = setOf("tls-cert", "redirect-loop", "bad-url")
+
         /** Человекочитаемое описание класса ошибки. */
         fun describeError(cls: String): String = when (cls) {
             "dns" -> "DNS: имя не разрешается"
@@ -267,6 +294,8 @@ class SiteCheckUtils(
             "pipe" -> "broken pipe"
             "eof" -> "соединение закрыто сервером"
             "tls-handshake" -> "ошибка TLS-рукопожатия"
+            "tls-cert" -> "сертификат не доверен (сервер ответил; напр. российский УЦ) — не DPI"
+            "redirect-loop" -> "цикл редиректов (антибот) — не DPI"
             "tls" -> "ошибка TLS"
             "partial" -> "неполное тело ответа"
             "connect" -> "ошибка подключения"

@@ -36,7 +36,8 @@ class StrategyLinterTest {
         val issues = StrategyLinter.lint("-n \"google.com\" -Qr -d1 -f-1 -a1")
         assertTrue(StrategyLinter.hasErrors(issues))
         assertFalse(StrategyLinter.hasErrors(StrategyLinter.lint("-f-1 -Qr -n \"google.com\" -t5 -a1")))
-        assertFalse(StrategyLinter.hasErrors(StrategyLinter.lint("-f-1 -Qr -n \"google.com\" -S -a1")))
+        // md5sig рвёт все соединения на Android-ядрах без TCP_MD5SIG
+        assertTrue(StrategyLinter.hasErrors(StrategyLinter.lint("-f-1 -Qr -n \"google.com\" -S -a1")))
         // -f1 безвреден при любом TTL
         assertFalse(StrategyLinter.hasErrors(StrategyLinter.lint("-f1 -a1")))
     }
@@ -61,6 +62,20 @@ class StrategyLinterTest {
     @Test
     fun autoGroupsAreReported() {
         assertTrue(messages("-o1 -a1 -At,r,s,c -d1 -a1").any { it.contains("авто-групп") })
+        // с -T3 переключение работает — подсказка не нужна
+        assertTrue(messages("-T3 -o1 -a1 -At,r,s,c -d1 -a1").none { it.contains("авто-групп") })
+    }
+
+    @Test
+    fun md5sigWithFakeIsError() {
+        assertTrue(StrategyLinter.hasErrors(StrategyLinter.lint("-f-1 -Qr -n \"google.com\" -t5 -S -a1")))
+    }
+
+    @Test
+    fun hostScopedGroupIsParsed() {
+        val issues = StrategyLinter.lint("-H \":googlevideo.com\" -d1 -o3 -s1:10:2+s -a1 -An -d1 -s1:10:2+s -a1")
+        assertFalse(issues.toString(), StrategyLinter.hasErrors(issues))
+        assertTrue(issues.none { it.message.contains("split cancel") })
     }
 
     @Test

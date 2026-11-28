@@ -149,6 +149,78 @@ object TestReportUtils {
         }
     }
 
+    /**
+     * logcat за ВЕСЬ прогон: кольцевой буфер Android хранит лишь ~1–2 минуты подробного лога byedpi
+     * (в отчёте 1.8.0 был только последний прогон). Пишем поток в файл с первой секунды теста,
+     * выкидывая шум (new event / pollout / sock_has_notsent / desync TCP).
+     */
+    object LogcatRecorder {
+        private const val MAX_LINES = 200_000
+        private val NOISE = listOf("new event: fd", "pollout (fd", "sock_has_notsent", "desync TCP: group")
+
+        @Volatile
+        private var process: Process? = null
+
+        fun file(context: Context, name: String): File {
+            val dir = File(context.cacheDir, "reports")
+            if (!dir.exists()) dir.mkdirs()
+            return File(dir, name)
+        }
+
+        @Synchronized
+        fun start(context: Context, name: String = "logcat_live.txt") {
+            stop()
+            val out = file(context, name)
+            try {
+                val p = Runtime.getRuntime().exec(
+                    arrayOf(
+                        "logcat", "-v", "time", "-T", "1",
+                        "proxy:D", "SiteChecker:I", "TestRun:I", "Diagnostics:I", "*:S"
+                    )
+                )
+                process = p
+                val t = Thread {
+                    try {
+                        out.bufferedWriter().use { w ->
+                            w.write("# logcat recorder started ${iso(System.currentTimeMillis())}")
+                            w.newLine()
+                            var n = 0
+                            p.inputStream.bufferedReader().forEachLine { line ->
+                                if (n < MAX_LINES && NOISE.none { line.contains(it) }) {
+                                    w.write(line)
+                                    w.newLine()
+                                    n++
+                                    if (n % 200 == 0) w.flush()
+                                }
+                            }
+                        }
+                    } catch (_: Exception) {
+                        // поток закрыт при stop()
+                    }
+                }
+                t.isDaemon = true
+                t.start()
+            } catch (e: Exception) {
+                Log.e(TAG, "logcat recorder failed", e)
+            }
+        }
+
+        @Synchronized
+        fun stop() {
+            try {
+                process?.destroy()
+            } catch (_: Exception) {
+            }
+            process = null
+        }
+
+        /** Содержимое записи или null, если её нет. */
+        fun read(context: Context, name: String = "logcat_live.txt"): String? {
+            val f = file(context, name)
+            return if (f.exists() && f.length() > 64) f.readText() else null
+        }
+    }
+
     /** Пишет файлы в cache/reports и возвращает их. */
     fun writeReportFiles(context: Context, files: List<Pair<String, String>>): List<File> {
         val dir = File(context.cacheDir, "reports")
