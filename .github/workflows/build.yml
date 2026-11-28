@@ -40,6 +40,8 @@ jobs:
             mkdir -p "$ANDROID_HOME/cmdline-tools"
             BASE="https://dl.google.com/android/repository"
             curl -fsSL --max-time 60 -o /tmp/repo.xml "$BASE/repository2-3.xml"
+            echo "--- commandline entries in repo.xml ---"
+            grep -ioE 'commandline[^"<]*' /tmp/repo.xml | sort -u | head -20
             REL=$(grep -oE 'commandline-tools-linux-[0-9]+_latest\.zip' /tmp/repo.xml | head -1)
             [ -z "$REL" ] && REL="commandline-tools-linux-11076708_latest.zip"
             CMDLINE_URL="$BASE/$REL"
