@@ -43,9 +43,11 @@ jobs:
             # Актуальная версия command-line tools берётся из манифеста Google
             # (XML содержит относительные имена вида commandline-tools-linux-<ver>_latest.zip).
             curl -fsSL --max-time 60 -o /tmp/repo.xml "$BASE/repository2-3.xml"
-            echo "--- commandline entries in repo.xml ---"
-            grep -ioE 'commandline[^"<]*' /tmp/repo.xml | sort -u | head -20
-            REL=$(grep -oE 'commandline-tools-linux-[0-9]+_latest\.zip' /tmp/repo.xml | head -1)
+            # Имя файла в манифесте — commandlinetools-linux-<ver>_latest.zip (слитно, без дефиса).
+            # Берём самую свежую версию (максимальный номер).
+            REL=$(grep -oE 'commandlinetools-linux-[0-9]+_latest\.zip' /tmp/repo.xml \
+              | awk -F- '{print $3, $0}' | sort -n | awk 'END{print $2}')
+            [ -z "$REL" ] && REL="commandlinetools-linux-16111833_latest.zip"
             [ -z "$REL" ] && REL="commandline-tools-linux-11076708_latest.zip"
             CMDLINE_URL="$BASE/$REL"
             echo "Downloading command-line tools: $CMDLINE_URL"
