@@ -72,7 +72,9 @@ jobs:
         run: chmod +x gradlew
 
       - name: Build with Gradle
-        run: ./gradlew assembleDebug --no-daemon --stacktrace
+        run: |
+          set -o pipefail
+          ./gradlew assembleDebug --no-daemon --stacktrace 2>&1 | tee /tmp/gradle.log
 
       - name: Collect APKs
         run: |
@@ -100,7 +102,10 @@ jobs:
             echo "CI run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
             echo ""
             echo '```'
-            tail -60 /tmp/sdk_install.log 2>/dev/null
+            echo "=== SDK install (tail) ==="
+            tail -20 /tmp/sdk_install.log 2>/dev/null
+            echo "=== Gradle build (tail) ==="
+            tail -60 /tmp/gradle.log 2>/dev/null
             echo '```'
           } > /tmp/diag.md
           gh issue create --repo "$GITHUB_REPOSITORY" --title "CI diagnostic $(date +%s)" --body-file /tmp/diag.md || true
