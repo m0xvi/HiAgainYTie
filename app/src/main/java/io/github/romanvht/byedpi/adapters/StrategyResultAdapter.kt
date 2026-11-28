@@ -14,6 +14,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import io.github.romanvht.byedpi.R
 import io.github.romanvht.byedpi.data.StrategyResult
+import io.github.romanvht.byedpi.data.StrategyScoring
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
 import io.github.romanvht.byedpi.utility.ClipboardUtils
@@ -28,6 +29,8 @@ class StrategyResultAdapter(
 
     class StrategyViewHolder(view: View) : RecyclerView.ViewHolder(view) {
         val commandTextView: TextView = view.findViewById(R.id.commandTextView)
+        val verdictTextView: TextView = view.findViewById(R.id.verdictTextView)
+        val lintTextView: TextView = view.findViewById(R.id.lintTextView)
         val progressLayout: LinearLayout = view.findViewById(R.id.progressLayout)
         val progressBar: ProgressBar = view.findViewById(R.id.progressBar)
         val progressTextView: TextView = view.findViewById(R.id.progressTextView)
@@ -64,6 +67,15 @@ class StrategyResultAdapter(
         val strategy = strategies[position]
 
         holder.commandTextView.text = strategy.command
+        bindVerdict(holder, strategy)
+
+        val lint = strategy.lintWarnings
+        if (!lint.isNullOrEmpty()) {
+            holder.lintTextView.visibility = View.VISIBLE
+            holder.lintTextView.text = lint.joinToString("\n")
+        } else {
+            holder.lintTextView.visibility = View.GONE
+        }
 
         if (strategy.totalRequests > 0) {
             holder.progressLayout.visibility = View.VISIBLE
@@ -113,8 +125,10 @@ class StrategyResultAdapter(
             super.onBindViewHolder(holder, position, payloads)
         } else {
             val strategy = strategies[position]
+            bindVerdict(holder, strategy)
 
             if (strategy.totalRequests > 0) {
+                holder.progressLayout.visibility = View.VISIBLE
                 val isProgress = isTesting && !strategy.isCompleted
 
                 if (isProgress) {
@@ -141,6 +155,23 @@ class StrategyResultAdapter(
         }
     }
 
+    private fun bindVerdict(holder: StrategyViewHolder, strategy: StrategyResult) {
+        val line = StrategyScoring.summaryLine(strategy)
+        if (line.isNullOrEmpty()) {
+            holder.verdictTextView.visibility = View.GONE
+        } else {
+            holder.verdictTextView.visibility = View.VISIBLE
+            holder.verdictTextView.text = line
+            holder.verdictTextView.setTextColor(StrategyScoring.verdictColor(strategy.verdict))
+        }
+    }
+
+    /** Обновить карточку конкретной стратегии (позиция ищется по ссылке: список отсортирован). */
+    fun notifyStrategyChanged(strategy: StrategyResult) {
+        val index = strategies.indexOfFirst { it === strategy }
+        if (index >= 0) notifyItemChanged(index, "progress")
+    }
+
     override fun getItemCount(): Int {
         return strategies.size
     }
@@ -156,9 +187,7 @@ class StrategyResultAdapter(
         strategies.clear()
 
         val sorted = if (sortByPercentage) {
-            newStrategies.sortedWith(compareByDescending<StrategyResult> { it.isCompleted }
-                .thenByDescending { it.successPercentage }
-                .thenByDescending { it.successCount })
+            newStrategies.sortedWith(StrategyScoring.comparator)
         } else {
             newStrategies
         }

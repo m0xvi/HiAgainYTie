@@ -3,26 +3,42 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="horizontal"
+    android:orientation="vertical"
     android:clickable="true"
     android:focusable="true"
     android:padding="4dp"
     android:background="?attr/selectableItemBackground">
 
-    <TextView
-        android:id="@+id/siteTextView"
-        android:layout_width="0dp"
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:textSize="12sp"
-        android:ellipsize="end"
-        android:maxLines="1"/>
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/siteTextView"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:textSize="12sp"
+            android:ellipsize="end"
+            android:maxLines="1"/>
+
+        <TextView
+            android:id="@+id/siteResultTextView"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textSize="12sp"
+            android:layout_marginStart="8dp"/>
+    </LinearLayout>
 
     <TextView
-        android:id="@+id/siteResultTextView"
-        android:layout_width="wrap_content"
+        android:id="@+id/siteDetailTextView"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:textSize="12sp"
-        android:layout_marginStart="8dp"/>
+        android:textSize="10sp"
+        android:alpha="0.7"
+        android:maxLines="2"
+        android:ellipsize="end"
+        android:visibility="gone"/>
 
 </LinearLayout>

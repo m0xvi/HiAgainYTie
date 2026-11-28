@@ -6,7 +6,7 @@
         android:key="byedpi_proxytest_delay"
         android:title="@string/test_delay"
         android:inputType="number"
-        android:defaultValue="1"
+        android:defaultValue="2"
         app:useSimpleSummaryProvider="true"
         app:iconSpaceReserved="false" />
 
@@ -14,7 +14,7 @@
         android:key="byedpi_proxytest_requests"
         android:title="@string/test_requests"
         android:inputType="number"
-        android:defaultValue="1"
+        android:defaultValue="3"
         app:useSimpleSummaryProvider="true"
         app:iconSpaceReserved="false" />
 
@@ -22,7 +22,7 @@
         android:key="byedpi_proxytest_limit"
         android:title="@string/test_requests_limit"
         android:inputType="number"
-        android:defaultValue="20"
+        android:defaultValue="8"
         app:useSimpleSummaryProvider="true"
         app:iconSpaceReserved="false" />
 
@@ -30,7 +30,7 @@
         android:key="byedpi_proxytest_timeout"
         android:title="@string/test_timeout"
         android:inputType="number"
-        android:defaultValue="5"
+        android:defaultValue="6"
         app:useSimpleSummaryProvider="true"
         app:iconSpaceReserved="false" />
 
@@ -41,6 +41,56 @@
         android:defaultValue="google.com"
         app:useSimpleSummaryProvider="true"
         app:iconSpaceReserved="false" />
+
+    <PreferenceCategory
+        android:title="Точность и контроль"
+        app:iconSpaceReserved="false">
+
+        <SwitchPreference
+            android:key="byedpi_proxytest_baseline"
+            android:title="Базовый прогон без обхода"
+            android:summary="Сначала DNS (несуществующие хосты исключаются) и проверка без обхода: хосты делятся на заблокированные и «канарейки». Рейтинг считается только по заблокированным, падение канареек = HARMFUL"
+            android:defaultValue="true"
+            app:iconSpaceReserved="false" />
+
+        <SwitchPreference
+            android:key="byedpi_proxytest_shuffle"
+            android:title="Перемешивать порядок стратегий"
+            android:summary="Убирает систематическую ошибку от дрейфа сети во время теста"
+            android:defaultValue="true"
+            app:iconSpaceReserved="false" />
+
+        <SwitchPreference
+            android:key="byedpi_proxytest_controls"
+            android:title="Контрольные прогоны"
+            android:summary="Эталонная стратегия в начале, середине и конце: если её результат «поплыл», прогон помечается как ненадёжный"
+            android:defaultValue="true"
+            app:iconSpaceReserved="false" />
+
+        <EditTextPreference
+            android:key="byedpi_proxytest_control_cmd"
+            android:title="Контрольная стратегия"
+            android:defaultValue="-o1 -r-5+se -a1"
+            android:dependency="byedpi_proxytest_controls"
+            app:useSimpleSummaryProvider="true"
+            app:iconSpaceReserved="false" />
+
+        <EditTextPreference
+            android:key="byedpi_proxytest_final_top"
+            android:title="Финал: перепроверить лучших"
+            android:inputType="number"
+            android:defaultValue="5"
+            app:useSimpleSummaryProvider="true"
+            app:iconSpaceReserved="false" />
+
+        <SwitchPreference
+            android:key="byedpi_proxytest_skip_broken"
+            android:title="Пропускать заведомо вредные"
+            android:summary="Не запускать стратегии, в которых линтер нашёл ошибки (⛔): фейки с TTL ≥ 8, -q перед OOB, -m"
+            android:defaultValue="false"
+            app:iconSpaceReserved="false" />
+
+    </PreferenceCategory>
 
     <Preference
         android:key="manage_domain_lists"

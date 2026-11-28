@@ -13,7 +13,7 @@ object DomainListUtils {
 
     private fun getDefaultActiveIds(lang: String): Set<String> = when (lang) {
         "tr" -> setOf("türkiye", "discord")
-        else -> setOf("youtube", "googlevideo")
+        else -> setOf("youtube", "googlevideo", "runet")
     }
 
     fun syncLists(context: Context) {
@@ -168,6 +168,18 @@ object DomainListUtils {
 
         saveLists(context, lists)
         return true
+    }
+
+    /** Создать или обновить пользовательский список с фиксированным id и включить его. */
+    fun upsertActiveList(context: Context, id: String, name: String, domains: List<String>) {
+        val lists = getAllLists(context).toMutableList()
+        val index = lists.indexOfFirst { it.id == id }
+        if (index == -1) {
+            lists.add(DomainList(id = id, name = name, domains = domains, isActive = true, isBuiltIn = false))
+        } else {
+            lists[index] = lists[index].copy(name = name, domains = domains, isActive = true, isDeleted = false)
+        }
+        saveLists(context, lists)
     }
 
     fun toggleListActive(context: Context, id: String): Boolean {

@@ -1,6 +1,7 @@
 package io.github.romanvht.byedpi.utility
 
 import android.util.Log
+import io.github.romanvht.byedpi.data.AttemptResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -9,16 +10,48 @@ import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import java.io.EOFException
 import java.io.IOException
+import java.net.ConnectException
 import java.net.HttpURLConnection
 import java.net.InetSocketAddress
 import java.net.Proxy
+import java.net.SocketException
+import java.net.SocketTimeoutException
 import java.net.URL
+import java.net.UnknownHostException
+import javax.net.ssl.SSLException
+import javax.net.ssl.SSLHandshakeException
 
 class SiteCheckUtils(
     private val proxyIp: String,
     private val proxyPort: Int
 ) {
+
+    /** Подробный результат проверки одного хоста. */
+    data class SiteCheckDetail(
+        val site: String,
+        val successCount: Int,
+        val totalCount: Int,
+        val attempts: List<AttemptResult>
+    ) {
+        val avgTtfbMs: Long
+            get() {
+                val ok = attempts.filter { it.ok }
+                return if (ok.isEmpty()) 0L else ok.sumOf { it.ttfbMs } / ok.size
+            }
+
+        val avgTotalMs: Long
+            get() = if (attempts.isEmpty()) 0L else attempts.sumOf { it.totalMs } / attempts.size
+
+        val errors: Map<String, Int>
+            get() = attempts.filter { !it.ok && it.error != null }
+                .groupingBy { it.error!! }
+                .eachCount()
+
+        val lastHttpCode: Int
+            get() = attempts.lastOrNull { it.httpCode > 0 }?.httpCode ?: 0
+    }
 
     suspend fun checkSitesAsync(
         sites: List<String>,
@@ -28,95 +61,218 @@ class SiteCheckUtils(
         fullLog: Boolean,
         onSiteChecked: ((String, Int, Int) -> Unit)? = null
     ): List<Pair<String, Int>> {
-        val semaphore = Semaphore(concurrentRequests)
+        val details = checkSitesDetailed(
+            sites = sites,
+            requestsCount = requestsCount,
+            requestTimeout = requestTimeout,
+            concurrentRequests = concurrentRequests,
+            onSiteChecked = { d: SiteCheckDetail ->
+                if (fullLog) onSiteChecked?.invoke(d.site, d.successCount, d.totalCount)
+            }
+        )
+        return details.map { it.site to it.successCount }
+    }
+
+    suspend fun checkSitesDetailed(
+        sites: List<String>,
+        requestsCount: Int,
+        requestTimeout: Long,
+        concurrentRequests: Int = 20,
+        onSiteChecked: ((SiteCheckDetail) -> Unit)? = null
+    ): List<SiteCheckDetail> {
+        val semaphore = Semaphore(concurrentRequests.coerceAtLeast(1))
         return withContext(Dispatchers.IO) {
             sites.map { site ->
                 async {
                     semaphore.withPermit {
-                        val successCount = checkSiteAccess(site, requestsCount, requestTimeout)
+                        val detail = checkSiteAccess(site, requestsCount, requestTimeout)
                         coroutineContext.ensureActive()
-                        if (fullLog) {
-                            onSiteChecked?.invoke(site, successCount, requestsCount)
-                        }
-                        site to successCount
+                        onSiteChecked?.invoke(detail)
+                        detail
                     }
                 }
             }.awaitAll()
         }
     }
 
+    /**
+     * Прогревочный запрос через прокси (не учитывается в результатах): убеждаемся, что
+     * SOCKS-сервер уже принимает соединения (gstatic не блокируется; лучше передать «канарейку»).
+     */
+    suspend fun warmUp(
+        url: String = "https://www.gstatic.com/generate_204",
+        timeoutSec: Long = 3
+    ): Boolean = withContext(Dispatchers.IO) {
+        val a = attemptOnce(URL(url), proxy(), (timeoutSec * 1000).toInt(), 1)
+        Log.i(TAG, "Warm-up $url: ok=${a.ok} err=${a.error} ${a.totalMs}ms")
+        a.ok
+    }
+
+    private fun proxy(): Proxy = Proxy(Proxy.Type.SOCKS, InetSocketAddress(proxyIp, proxyPort))
+
     private suspend fun checkSiteAccess(
         site: String,
         requestsCount: Int,
         timeout: Long
-    ): Int = withContext(Dispatchers.IO) {
-        var responseCount = 0
-
+    ): SiteCheckDetail = withContext(Dispatchers.IO) {
         val formattedUrl = if (site.startsWith("http://") || site.startsWith("https://")) site
         else "https://$site"
 
         val url = try {
             URL(formattedUrl)
         } catch (_: Exception) {
-            Log.e("SiteChecker", "Invalid URL: $formattedUrl")
-            return@withContext 0
+            Log.e(TAG, "Invalid URL: $formattedUrl")
+            return@withContext SiteCheckDetail(
+                site, 0, requestsCount,
+                listOf(AttemptResult(attempt = 1, ok = false, error = "bad-url", ts = System.currentTimeMillis()))
+            )
         }
 
-        val proxy = Proxy(Proxy.Type.SOCKS, InetSocketAddress(proxyIp, proxyPort))
+        val proxy = proxy()
+        val attempts = mutableListOf<AttemptResult>()
 
         repeat(requestsCount) { attempt ->
-            Log.i("SiteChecker", "Attempt ${attempt + 1}/$requestsCount for $site")
+            coroutineContext.ensureActive()
+            Log.i(TAG, "Attempt ${attempt + 1}/$requestsCount for $site")
+            attempts.add(attemptOnce(url, proxy, (timeout * 1000).toInt(), attempt + 1))
+        }
 
-            var connection: HttpURLConnection? = null
+        SiteCheckDetail(site, attempts.count { it.ok }, requestsCount, attempts)
+    }
+
+    private fun attemptOnce(url: URL, proxy: Proxy, timeoutMs: Int, attempt: Int): AttemptResult {
+        val ts = System.currentTimeMillis()
+        val start = System.nanoTime()
+        fun elapsed(): Long = (System.nanoTime() - start) / 1_000_000L
+
+        var connection: HttpURLConnection? = null
+        var headersReceived = false
+        var responseCode = 0
+        var ttfb = 0L
+        var declaredLength = -1L
+        var actualLength = 0L
+
+        try {
+            connection = url.openConnection(proxy) as HttpURLConnection
+            connection.connectTimeout = timeoutMs
+            connection.readTimeout = timeoutMs
+            connection.instanceFollowRedirects = true
+            connection.setRequestProperty("Connection", "close")
+
+            responseCode = connection.responseCode
+            ttfb = elapsed()
+            headersReceived = true
+
+            declaredLength = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
+                connection.contentLengthLong
+            } else {
+                connection.contentLength.toLong()
+            }
+
+            var readError: Exception? = null
             try {
-                connection = url.openConnection(proxy) as HttpURLConnection
-                connection.connectTimeout = (timeout * 1000).toInt()
-                connection.readTimeout = (timeout * 1000).toInt()
-                connection.instanceFollowRedirects = true
-                connection.setRequestProperty("Connection", "close")
+                val inputStream = if (responseCode in 200..299) connection.inputStream else connection.errorStream
+                if (inputStream != null) {
+                    val buffer = ByteArray(8192)
+                    var bytesRead: Int
 
-                val responseCode = connection.responseCode
-                val declaredLength = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
-                    connection.contentLengthLong
-                } else {
-                    connection.contentLength.toLong()
-                }
+                    val limit = if (declaredLength > 0) declaredLength else 1024L * 1024
 
-                var actualLength = 0L
-                try {
-                    val inputStream = if (responseCode in 200..299) connection.inputStream else connection.errorStream
-                    if (inputStream != null) {
-                        val buffer = ByteArray(8192)
-                        var bytesRead: Int
-
-                        val limit = if (declaredLength > 0) declaredLength else 1024L * 1024
-
-                        while (actualLength < limit) {
-                            val remaining = limit - actualLength
-                            val toRead = if (remaining > buffer.size) buffer.size else remaining.toInt()
-                            bytesRead = inputStream.read(buffer, 0, toRead)
-                            if (bytesRead == -1) break
-                            actualLength += bytesRead
-                        }
+                    while (actualLength < limit) {
+                        val remaining = limit - actualLength
+                        val toRead = if (remaining > buffer.size) buffer.size else remaining.toInt()
+                        bytesRead = inputStream.read(buffer, 0, toRead)
+                        if (bytesRead == -1) break
+                        actualLength += bytesRead
                     }
-                } catch (_: IOException) {
-                    // Stream reading failed
                 }
+            } catch (e: IOException) {
+                readError = e
+            }
 
-                if (declaredLength <= 0L || actualLength >= declaredLength) {
-                    Log.i("SiteChecker", "Response for $site: $responseCode, Declared: $declaredLength, Actual: $actualLength")
-                    responseCount++
-                } else {
-                    Log.w("SiteChecker", "Block detected for $site, Declared: $declaredLength, Actual: $actualLength")
-                }
-
-            } catch (e: Exception) {
-                Log.e("SiteChecker", "Error accessing $site: ${e.message}")
-            } finally {
+            val total = elapsed()
+            return if (declaredLength <= 0L || actualLength >= declaredLength) {
+                Log.i(TAG, "Response for $url: $responseCode, Declared: $declaredLength, Actual: $actualLength, ttfb=${ttfb}ms")
+                AttemptResult(
+                    attempt = attempt, ok = true, error = null,
+                    message = readError?.let { "body: ${it.javaClass.simpleName}: ${it.message}".take(160) },
+                    httpCode = responseCode, ttfbMs = ttfb, totalMs = total,
+                    bytes = actualLength, declared = declaredLength, ts = ts
+                )
+            } else {
+                Log.w(TAG, "Block detected for $url, Declared: $declaredLength, Actual: $actualLength")
+                AttemptResult(
+                    attempt = attempt, ok = false,
+                    error = if (readError != null) classifyError(readError, true) else "partial",
+                    message = (readError?.let { "${it.javaClass.simpleName}: ${it.message}" }
+                        ?: "обрыв тела: $actualLength из $declaredLength байт").take(160),
+                    httpCode = responseCode, ttfbMs = ttfb, totalMs = total,
+                    bytes = actualLength, declared = declaredLength, ts = ts
+                )
+            }
+        } catch (e: Exception) {
+            val cls = classifyError(e, headersReceived)
+            Log.e(TAG, "Error accessing $url: [$cls] ${e.javaClass.simpleName}: ${e.message}")
+            return AttemptResult(
+                attempt = attempt, ok = false, error = cls,
+                message = "${e.javaClass.simpleName}: ${e.message}".take(160),
+                httpCode = responseCode, ttfbMs = ttfb, totalMs = elapsed(),
+                bytes = actualLength, declared = declaredLength, ts = ts
+            )
+        } finally {
+            try {
                 connection?.disconnect()
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    companion object {
+        private const val TAG = "SiteChecker"
+
+        /**
+         * Класс ошибки: позволяет отличить «хоста нет» (dns), «DPI молча дропнул» (timeout),
+         * «соединение сброшено» (rst), «сломан TLS» (tls*), «оборвали поток» (stall/partial/eof).
+         */
+        fun classifyError(e: Throwable, afterHeaders: Boolean): String {
+            val msg = (e.message ?: "").lowercase()
+            return when {
+                e is UnknownHostException -> "dns"
+                e is SocketTimeoutException || msg.contains("timed out") || msg.contains("timeout") ->
+                    if (afterHeaders) "stall" else "timeout"
+                msg.contains("reset") -> "rst"
+                msg.contains("refused") -> "refused"
+                msg.contains("unreachable") -> "unreach"
+                msg.contains("socks") || msg.contains("general failure") -> "socks"
+                msg.contains("broken pipe") -> "pipe"
+                e is EOFException || msg.contains("end of stream") || msg.contains("closed by peer") ||
+                    msg.contains("connection closed") -> "eof"
+                e is SSLHandshakeException -> "tls-handshake"
+                e is SSLException -> "tls"
+                e is ConnectException -> "connect"
+                e is SocketException -> "socket"
+                else -> "other"
             }
         }
 
-        responseCount
+        /** Человекочитаемое описание класса ошибки. */
+        fun describeError(cls: String): String = when (cls) {
+            "dns" -> "DNS: имя не разрешается"
+            "timeout" -> "таймаут до ответа (тихий дроп DPI)"
+            "stall" -> "таймаут посреди тела (обрыв/удушение)"
+            "rst" -> "сброс соединения (RST)"
+            "refused" -> "соединение отклонено"
+            "unreach" -> "хост/сеть недоступны"
+            "socks" -> "ошибка SOCKS (byedpi не смог подключиться)"
+            "pipe" -> "broken pipe"
+            "eof" -> "соединение закрыто сервером"
+            "tls-handshake" -> "ошибка TLS-рукопожатия"
+            "tls" -> "ошибка TLS"
+            "partial" -> "неполное тело ответа"
+            "connect" -> "ошибка подключения"
+            "socket" -> "ошибка сокета"
+            "bad-url" -> "неверный адрес"
+            else -> "прочее"
+        }
     }
 }

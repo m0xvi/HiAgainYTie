@@ -16,4 +16,20 @@
         android:icon="@drawable/baseline_settings_24"
         android:title="@string/title_settings"
         app:showAsAction="ifRoom" />
+    <item
+        android:id="@+id/action_share_report"
+        android:title="Поделиться отчётом (JSON + лог + logcat)"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_find_node"
+        android:title="Мой узел YouTube"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_lint_list"
+        android:title="Проверить список стратегий"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_load_next_list"
+        android:title="Набор для следующего теста"
+        app:showAsAction="never" />
 </menu>

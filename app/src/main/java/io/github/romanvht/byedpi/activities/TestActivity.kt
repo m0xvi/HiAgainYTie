@@ -11,6 +11,7 @@ import android.widget.Button
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
+import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -18,24 +19,35 @@ import io.github.romanvht.byedpi.R
 import io.github.romanvht.byedpi.adapters.StrategyResultAdapter
 import io.github.romanvht.byedpi.data.Mode
 import io.github.romanvht.byedpi.data.AppStatus
+import io.github.romanvht.byedpi.data.HostInfo
 import io.github.romanvht.byedpi.data.SiteResult
 import io.github.romanvht.byedpi.data.StrategyResult
+import io.github.romanvht.byedpi.data.StrategyScoring
 import io.github.romanvht.byedpi.services.appStatus
 import io.github.romanvht.byedpi.services.ServiceManager
+import io.github.romanvht.byedpi.utility.ClipboardUtils
+import io.github.romanvht.byedpi.utility.DnsUtils
 import io.github.romanvht.byedpi.utility.HistoryUtils
 import io.github.romanvht.byedpi.utility.getPreferences
 import io.github.romanvht.byedpi.utility.SiteCheckUtils
+import io.github.romanvht.byedpi.utility.StrategyLinter
+import io.github.romanvht.byedpi.utility.TestReportUtils
+import io.github.romanvht.byedpi.utility.YoutubeNodeUtils
+import io.github.romanvht.byedpi.utility.getCmdEnable
 import io.github.romanvht.byedpi.utility.getIntStringNotNull
 import io.github.romanvht.byedpi.utility.getLongStringNotNull
 import androidx.core.content.edit
 import io.github.romanvht.byedpi.utility.getStringNotNull
 import com.google.gson.Gson
+import com.google.gson.GsonBuilder
 import com.google.gson.reflect.TypeToken
 import io.github.romanvht.byedpi.utility.DomainListUtils
 import io.github.romanvht.byedpi.utility.getCmdArgs
 import io.github.romanvht.byedpi.utility.mode
 import kotlinx.coroutines.*
 import java.io.File
+import kotlin.math.roundToInt
+import kotlin.random.Random
 
 class TestActivity : BaseActivity() {
 
@@ -55,6 +67,28 @@ class TestActivity : BaseActivity() {
     private val strategies = mutableListOf<StrategyResult>()
     private val gson = Gson()
 
+    /** Метаданные последнего прогона (классы хостов, настройки, контроль дрейфа) — для отчёта. */
+    private data class TestMeta(
+        var hosts: List<HostInfo> = emptyList(),
+        var settings: Map<String, Any?> = emptyMap(),
+        var drift: String? = null,
+        var duplicates: List<String> = emptyList(),
+        var skipped: List<String> = emptyList(),
+        var startedAt: Long = 0,
+        var finishedAt: Long = 0,
+        var baselineCanaryRate: Double = 0.0,
+        var summary: String? = null
+    )
+
+    private var meta = TestMeta()
+
+    @Volatile
+    private var hostInfos: Map<String, HostInfo> = emptyMap()
+
+    @Volatile
+    private var baselineCanaryRate: Double = 0.0
+    private var runCounter = 0
+
     private var isTesting: Boolean
         get() = prefs.getBoolean("is_test_running", false)
         set(value) {
@@ -73,6 +107,7 @@ class TestActivity : BaseActivity() {
 
         siteChecker = SiteCheckUtils(ip, port)
         cmdHistoryUtils = HistoryUtils(this)
+        migrateTestDefaults()
 
         strategiesRecyclerView = findViewById(R.id.strategiesRecyclerView)
         startStopButton = findViewById(R.id.startStopButton)
@@ -98,10 +133,16 @@ class TestActivity : BaseActivity() {
         strategiesRecyclerView.adapter = strategyAdapter
 
         lifecycleScope.launch {
-            val previousResults = loadResults()
+            val previousResults = withContext(Dispatchers.IO) { loadResults() }
+            val previousMeta = withContext(Dispatchers.IO) { loadMeta() }
+            if (previousMeta != null) {
+                meta = previousMeta
+                hostInfos = previousMeta.hosts.associateBy { it.host }
+                baselineCanaryRate = previousMeta.baselineCanaryRate
+            }
 
             if (previousResults.isNotEmpty()) {
-                progressTextView.text = getString(R.string.test_complete)
+                progressTextView.text = meta.summary ?: getString(R.string.test_complete)
                 disclaimerTextView.visibility = View.GONE
 
                 strategies.clear()
@@ -111,6 +152,8 @@ class TestActivity : BaseActivity() {
             }
 
             if (isTesting) {
+                // Прошлый тест упал посреди прогона: возвращаем пользовательские настройки
+                restoreSavedSettings()
                 progressTextView.text = getString(R.string.test_proxy_error)
                 disclaimerTextView.text = getString(R.string.test_crash)
                 disclaimerTextView.visibility = View.VISIBLE
@@ -157,12 +200,34 @@ class TestActivity : BaseActivity() {
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         return when (item.itemId) {
             R.id.action_dpi_analyzer -> {
-                val intent = Intent(this, DpiDiagnosticsActivity::class.java)
-                startActivity(intent)
+                if (!isTesting) {
+                    val intent = Intent(this, DpiDiagnosticsActivity::class.java)
+                    startActivity(intent)
+                } else {
+                    Toast.makeText(this, "Сначала остановите текущий тест", Toast.LENGTH_SHORT).show()
+                }
                 true
             }
             R.id.action_copy_log -> {
                 copyLog()
+                true
+            }
+            R.id.action_share_report -> {
+                shareReport()
+                true
+            }
+            R.id.action_lint_list -> {
+                showLintReport()
+                true
+            }
+            R.id.action_load_next_list -> {
+                if (!isTesting) showLoadNextListDialog()
+                else Toast.makeText(this, R.string.settings_unavailable, Toast.LENGTH_SHORT).show()
+                true
+            }
+            R.id.action_find_node -> {
+                if (!isTesting) findYoutubeNode()
+                else Toast.makeText(this, R.string.settings_unavailable, Toast.LENGTH_SHORT).show()
                 true
             }
             R.id.action_settings -> {
@@ -182,9 +247,29 @@ class TestActivity : BaseActivity() {
         }
     }
 
+    /**
+     * Однократно (1.8.0) переводит СТАРЫЕ значения по умолчанию на рекомендованные анализом:
+     * 1 запрос -> 3, 20 параллельных -> 8, пауза 1 -> 2, таймаут 5 -> 6. Значения, которые
+     * пользователь менял сам, не трогаем.
+     */
+    private fun migrateTestDefaults() {
+        if (prefs.getBoolean(KEY_DEFAULTS_V2, false)) return
+        prefs.edit(commit = true) {
+            fun upgrade(key: String, old: String, new: String) {
+                val cur = prefs.getString(key, null)
+                if (cur == null || cur == old) putString(key, new)
+            }
+            upgrade("byedpi_proxytest_requests", "1", "3")
+            upgrade("byedpi_proxytest_limit", "20", "8")
+            upgrade("byedpi_proxytest_delay", "1", "2")
+            upgrade("byedpi_proxytest_timeout", "5", "6")
+            putBoolean(KEY_DEFAULTS_V2, true)
+        }
+    }
+
     private suspend fun waitForProxyStatus(statusNeeded: AppStatus): Boolean {
         val startTime = System.currentTimeMillis()
-        while (System.currentTimeMillis() - startTime < 3000) {
+        while (System.currentTimeMillis() - startTime < 4000) {
             if (appStatus.first == statusNeeded) {
                 delay(500)
                 return true
@@ -202,6 +287,71 @@ class TestActivity : BaseActivity() {
         prefs.edit(commit = true) { putString("byedpi_cmd_args", cmd) }
     }
 
+    private suspend fun setProgress(text: String) {
+        withContext(Dispatchers.Main) { progressTextView.text = text }
+    }
+
+    // ------------------------------------------------------------------
+    // План прогона: дедупликация, линтер, перемешивание, контрольные пробы
+    // ------------------------------------------------------------------
+
+    private data class Plan(
+        val items: List<StrategyResult>,
+        val duplicates: List<String>,
+        val skipped: List<String>
+    )
+
+    private fun lintedResult(command: String, kind: String): StrategyResult {
+        val issues = StrategyLinter.lint(command)
+        return StrategyResult(
+            command = command,
+            kind = kind,
+            lintWarnings = issues.map { it.toString() }.ifEmpty { null },
+            lintHasErrors = StrategyLinter.hasErrors(issues)
+        )
+    }
+
+    private fun buildPlan(
+        commands: List<String>,
+        shuffle: Boolean,
+        seed: Long,
+        controls: Boolean,
+        controlCmd: String,
+        skipBroken: Boolean
+    ): Plan {
+        val seen = HashSet<String>()
+        val duplicates = mutableListOf<String>()
+        val skipped = mutableListOf<String>()
+        val items = mutableListOf<StrategyResult>()
+
+        for (c in commands) {
+            if (!seen.add(StrategyLinter.normalize(c))) {
+                duplicates.add(c)
+                continue
+            }
+            val r = lintedResult(c, StrategyResult.KIND_STRATEGY)
+            if (skipBroken && r.lintHasErrors) {
+                skipped.add(c)
+                continue
+            }
+            items.add(r)
+        }
+
+        val ordered = (if (shuffle) items.shuffled(Random(seed)) else items).toMutableList()
+
+        if (controls && controlCmd.isNotBlank() && ordered.size >= 2) {
+            // Контроль дрейфа: эталонная стратегия в начале, середине и конце прогона
+            ordered.add(ordered.size / 2, lintedResult(controlCmd, StrategyResult.KIND_CONTROL))
+            ordered.add(0, lintedResult(controlCmd, StrategyResult.KIND_CONTROL))
+            ordered.add(lintedResult(controlCmd, StrategyResult.KIND_CONTROL))
+        }
+        return Plan(ordered, duplicates, skipped)
+    }
+
+    // ------------------------------------------------------------------
+    // Прогон
+    // ------------------------------------------------------------------
+
     private fun startTesting() {
         sites = loadSites()
         cmds = loadCmds()
@@ -210,15 +360,70 @@ class TestActivity : BaseActivity() {
             Toast.makeText(this, R.string.test_settings_domain_empty, Toast.LENGTH_LONG).show()
             return
         }
+        if (cmds.isEmpty()) {
+            Toast.makeText(this, "Список стратегий пуст", Toast.LENGTH_LONG).show()
+            return
+        }
+
+        val baselineEnabled = prefs.getBoolean("byedpi_proxytest_baseline", true)
+        val shuffle = prefs.getBoolean("byedpi_proxytest_shuffle", true)
+        val controls = prefs.getBoolean("byedpi_proxytest_controls", true)
+        val controlCmd = prefs.getStringNotNull("byedpi_proxytest_control_cmd", DEFAULT_CONTROL_CMD).trim()
+        val finalTop = prefs.getIntStringNotNull("byedpi_proxytest_final_top", 5).coerceIn(0, 20)
+        val skipBroken = prefs.getBoolean("byedpi_proxytest_skip_broken", false)
+
+        val delaySec = prefs.getIntStringNotNull("byedpi_proxytest_delay", 2)
+        val requestsCount = prefs.getIntStringNotNull("byedpi_proxytest_requests", 3).coerceAtLeast(1)
+        val requestTimeout = prefs.getLongStringNotNull("byedpi_proxytest_timeout", 6).coerceAtLeast(1)
+        val requestLimit = prefs.getIntStringNotNull("byedpi_proxytest_limit", 8).coerceAtLeast(1)
+        val sniValue = prefs.getStringNotNull("byedpi_proxytest_sni", "google.com")
 
         testJob = lifecycleScope.launch(Dispatchers.IO) {
             isTesting = true
             savedCmd = prefs.getCmdArgs()
+            prefs.edit(commit = true) {
+                putString(KEY_SAVED_CMD, savedCmd)
+                putBoolean(KEY_SAVED_CMD_ENABLE, prefs.getCmdEnable())
+                putBoolean(KEY_HAS_SAVED, true)
+                // Тестируем именно командную строку, даже если в настройках выбран UI-режим
+                putBoolean("byedpi_enable_cmd_settings", true)
+            }
 
-            strategies.clear()
-            strategies.addAll(cmds.map { StrategyResult(command = it) })
+            val seed = System.currentTimeMillis()
+            val plan = buildPlan(cmds, shuffle, seed, controls, controlCmd, skipBroken)
+            runCounter = 0
+            hostInfos = emptyMap()
+            baselineCanaryRate = 0.0
+
+            meta = TestMeta(
+                settings = linkedMapOf(
+                    "requests" to requestsCount,
+                    "timeout_s" to requestTimeout,
+                    "concurrency" to requestLimit,
+                    "delay_s" to delaySec,
+                    "sni" to sniValue,
+                    "baseline" to baselineEnabled,
+                    "shuffle" to shuffle,
+                    "shuffle_seed" to seed,
+                    "controls" to controls,
+                    "control_cmd" to controlCmd,
+                    "final_top" to finalTop,
+                    "skip_broken" to skipBroken,
+                    "strategies_total" to cmds.size,
+                    "strategies_planned" to plan.items.size,
+                    "sites_total" to sites.size,
+                    "user_commands" to prefs.getBoolean("byedpi_proxytest_usercommands", false),
+                    "domain_lists" to DomainListUtils.getLists(this@TestActivity).filter { it.isActive }.map { it.name }
+                ),
+                duplicates = plan.duplicates,
+                skipped = plan.skipped,
+                startedAt = System.currentTimeMillis()
+            )
 
             withContext(Dispatchers.Main) {
+                strategies.clear()
+                strategies.addAll(plan.items)
+
                 disclaimerTextView.visibility = View.GONE
 
                 window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -233,75 +438,338 @@ class TestActivity : BaseActivity() {
                 ServiceManager.stop(this@TestActivity)
                 waitForProxyStatus(AppStatus.Halted)
             }
+            // После остановки VPN-сервиса сеть перестраивается — выждать (иначе «direct 0/5»)
+            delay(1500)
 
-            val delaySec = prefs.getIntStringNotNull("byedpi_proxytest_delay", 1)
-            val requestsCount = prefs.getIntStringNotNull("byedpi_proxytest_requests", 1)
-            val requestTimeout = prefs.getLongStringNotNull("byedpi_proxytest_timeout", 5)
-            val requestLimit = prefs.getIntStringNotNull("byedpi_proxytest_limit", 20)
+            // ---------- 1. DNS: отсев несуществующих хостов ----------
+            setProgress("Базовая проверка: DNS ${sites.size} хостов…")
+            val infos = classifyDns(sites)
+            val dead = infos.values.filter { it.hostClass == HostInfo.CLASS_DEAD }
+            if (dead.size == infos.size) {
+                setProgress("Ни один хост не разрешается через DNS — проверьте подключение к сети")
+                meta.hosts = infos.values.toList()
+                stopTesting()
+                return@launch
+            }
+            val testSites = sites.filter { infos[it]?.hostClass != HostInfo.CLASS_DEAD }
+            hostInfos = infos
 
-            for (strategyIndex in strategies.indices) {
-                if (!isActive) break
-
-                val strategy = strategies[strategyIndex]
-                val cmdIndex = strategyIndex + 1
-
+            // ---------- 2. Базовый прогон без обхода ----------
+            if (baselineEnabled && isActive) {
+                val baseline = StrategyResult(command = BASELINE_CMD, kind = StrategyResult.KIND_BASELINE)
                 withContext(Dispatchers.Main) {
-                    progressTextView.text = getString(R.string.test_process, cmdIndex, cmds.size)
+                    strategies.add(0, baseline)
+                    strategyAdapter.updateStrategies(strategies, sortByPercentage = false)
                 }
+                setProgress("Базовая проверка без обхода (${testSites.size} хостов, мёртвых ${dead.size})…")
 
-                updateCmdArgs(strategy.command)
-
-                if (isProxyRunning()) stopTesting()
-                else ServiceManager.start(this@TestActivity, Mode.Proxy)
-
-                if (!waitForProxyStatus(AppStatus.Running)) {
-                    stopTesting()
-                }
-
-                delay(delaySec * 500L)
-
-                val totalRequests = sites.size * requestsCount
-                strategy.totalRequests = totalRequests
-
-                withContext(Dispatchers.Main) {
-                    strategyAdapter.notifyItemChanged(strategyIndex)
-                }
-
-                siteChecker.checkSitesAsync(
-                    sites = sites,
-                    requestsCount = requestsCount,
-                    requestTimeout = requestTimeout,
-                    concurrentRequests = requestLimit,
-                    fullLog = true,
-                    onSiteChecked = { site, successCount, countRequests ->
-                        lifecycleScope.launch(Dispatchers.Main) {
-                            strategy.currentProgress += countRequests
-                            strategy.successCount += successCount
-                            strategy.siteResults.add(SiteResult(site, successCount, countRequests))
-
-                            strategyAdapter.notifyItemChanged(strategyIndex, "progress")
-                        }
-                    }
+                val ok = runStrategy(
+                    baseline, testSites, requestsCount.coerceAtLeast(2),
+                    requestTimeout, requestLimit, delaySec, null
                 )
-
-                strategy.isCompleted = true
+                if (!ok) return@launch
 
                 withContext(Dispatchers.Main) {
+                    for (sr in baseline.siteResults) {
+                        val info = infos[sr.site] ?: continue
+                        info.baselineSuccess = sr.successCount
+                        info.baselineTotal = sr.totalCount
+                        info.hostClass = if (sr.successCount > 0) HostInfo.CLASS_CANARY else HostInfo.CLASS_BLOCKED
+                    }
+                    hostInfos = infos
+                    computeStats(baseline)
+                    baselineCanaryRate = if (baseline.canaryTotal > 0) {
+                        baseline.canarySuccess.toDouble() / baseline.canaryTotal
+                    } else 0.0
                     strategyAdapter.updateStrategies(strategies, sortByPercentage = true)
-                    saveResults(strategies)
                 }
+            }
+            meta.hosts = infos.values.toList()
+            meta.baselineCanaryRate = baselineCanaryRate
 
-                if (isProxyRunning()) ServiceManager.stop(this@TestActivity)
-                else stopTesting()
+            val canaries = infos.values.filter { it.hostClass == HostInfo.CLASS_CANARY }
+            val warmupUrl = canaries.firstOrNull()?.let { "https://" + DnsUtils.hostOf(it.host) }
 
-                if (!waitForProxyStatus(AppStatus.Halted)) {
-                    stopTesting()
+            // ---------- 3. Основной прогон ----------
+            val planned = plan.items
+            for ((i, strategy) in planned.withIndex()) {
+                if (!isActive) break
+                setProgress(getString(R.string.test_process, i + 1, planned.size) + stageSuffix(strategy))
+                if (!runStrategy(strategy, testSites, requestsCount, requestTimeout, requestLimit, delaySec, warmupUrl)) {
+                    return@launch
                 }
+            }
 
-                delay(delaySec * 500L)
+            // ---------- 4. Финал: перепроверка лучших ----------
+            if (finalTop > 0 && isActive) {
+                val top = withContext(Dispatchers.Main) {
+                    strategies.filter {
+                        it.kindOrDefault == StrategyResult.KIND_STRATEGY && it.isCompleted &&
+                            (it.verdict == StrategyResult.VERDICT_TOP || it.verdict == StrategyResult.VERDICT_OK)
+                    }.sortedWith(StrategyScoring.comparator).take(finalTop)
+                }
+                val finals = top.map { lintedResult(it.command, StrategyResult.KIND_FINAL) }
+                if (finals.isNotEmpty()) {
+                    withContext(Dispatchers.Main) {
+                        strategies.addAll(finals)
+                        strategyAdapter.updateStrategies(strategies, sortByPercentage = true)
+                    }
+                }
+                for ((i, f) in finals.withIndex()) {
+                    if (!isActive) break
+                    setProgress("Финал: перепроверка лучших ${i + 1}/${finals.size}")
+                    if (!runStrategy(f, testSites, requestsCount, requestTimeout, requestLimit, delaySec, warmupUrl)) {
+                        return@launch
+                    }
+                }
             }
 
             stopTesting()
+        }
+    }
+
+    private fun stageSuffix(s: StrategyResult): String = when (s.kindOrDefault) {
+        StrategyResult.KIND_CONTROL -> " · контроль"
+        else -> ""
+    }
+
+    /** DNS-классификация хостов: NXDOMAIN = dead (исключается из проверки и знаменателя). */
+    private suspend fun classifyDns(list: List<String>): MutableMap<String, HostInfo> = coroutineScope {
+        val resolved = list.map { site ->
+            async { site to DnsUtils.resolve(DnsUtils.hostOf(site), 5000) }
+        }.awaitAll()
+
+        val result = LinkedHashMap<String, HostInfo>()
+        for ((site, r) in resolved) {
+            result[site] = HostInfo(
+                host = site,
+                hostClass = if (r.isNxDomain) HostInfo.CLASS_DEAD else HostInfo.CLASS_BLOCKED,
+                ips = r.ips.take(4),
+                dnsMs = r.ms,
+                dnsError = r.error
+            )
+        }
+        result
+    }
+
+    /**
+     * Один запуск стратегии: старт прокси -> прогрев -> проверка хостов -> статистика -> стоп.
+     * false — прогон прерван (ошибка прокси), тест уже останавливается.
+     */
+    private suspend fun runStrategy(
+        strategy: StrategyResult,
+        testSites: List<String>,
+        requestsCount: Int,
+        requestTimeout: Long,
+        requestLimit: Int,
+        delaySec: Int,
+        warmupUrl: String?
+    ): Boolean {
+        updateCmdArgs(strategy.command)
+
+        if (isProxyRunning()) {
+            ServiceManager.stop(this@TestActivity)
+            waitForProxyStatus(AppStatus.Halted)
+        }
+        ServiceManager.start(this@TestActivity, Mode.Proxy)
+
+        if (!waitForProxyStatus(AppStatus.Running)) {
+            stopTesting()
+            return false
+        }
+
+        delay(delaySec * 500L)
+
+        strategy.runOrder = ++runCounter
+        strategy.startedAt = System.currentTimeMillis()
+        strategy.warmupOk = if (warmupUrl != null) siteChecker.warmUp(warmupUrl, 3) else siteChecker.warmUp()
+        strategy.totalRequests = testSites.size * requestsCount
+
+        withContext(Dispatchers.Main) {
+            strategyAdapter.notifyStrategyChanged(strategy)
+        }
+
+        val start = System.currentTimeMillis()
+        siteChecker.checkSitesDetailed(
+            sites = testSites,
+            requestsCount = requestsCount,
+            requestTimeout = requestTimeout,
+            concurrentRequests = requestLimit,
+            onSiteChecked = { d ->
+                val sr = SiteResult(
+                    site = d.site,
+                    successCount = d.successCount,
+                    totalCount = d.totalCount,
+                    hostClass = hostInfos[d.site]?.hostClass,
+                    avgTtfbMs = d.avgTtfbMs,
+                    avgTotalMs = d.avgTotalMs,
+                    errors = d.errors.ifEmpty { null },
+                    lastHttpCode = d.lastHttpCode,
+                    attempts = d.attempts
+                )
+                lifecycleScope.launch(Dispatchers.Main) {
+                    strategy.currentProgress += d.totalCount
+                    strategy.successCount += d.successCount
+                    strategy.siteResults.add(sr)
+
+                    strategyAdapter.notifyStrategyChanged(strategy)
+                }
+            }
+        )
+        strategy.durationMs = System.currentTimeMillis() - start
+
+        withContext(Dispatchers.Main) {
+            computeStats(strategy)
+            strategy.isCompleted = true
+            strategyAdapter.updateStrategies(strategies, sortByPercentage = true)
+            saveResults(strategies)
+        }
+
+        if (isProxyRunning()) ServiceManager.stop(this@TestActivity)
+
+        if (!waitForProxyStatus(AppStatus.Halted)) {
+            stopTesting()
+            return false
+        }
+
+        delay(delaySec * 500L)
+        return true
+    }
+
+    /** Пересчёт показателей стратегии по классам хостов. Вызывать на главном потоке. */
+    private fun computeStats(s: StrategyResult) {
+        var bS = 0
+        var bT = 0
+        var bH = 0
+        var bHok = 0
+        var cS = 0
+        var cT = 0
+        var cH = 0
+        var cHok = 0
+        val errs = LinkedHashMap<String, Int>()
+        var ttfbSum = 0L
+        var ttfbN = 0
+
+        for (sr in s.siteResults) {
+            val cls = hostInfos[sr.site]?.hostClass ?: sr.hostClass
+            sr.hostClass = cls
+            when (cls) {
+                HostInfo.CLASS_DEAD -> Unit
+                HostInfo.CLASS_CANARY -> {
+                    cS += sr.successCount
+                    cT += sr.totalCount
+                    cH++
+                    if (sr.successCount > 0) cHok++
+                }
+                else -> {
+                    bS += sr.successCount
+                    bT += sr.totalCount
+                    bH++
+                    if (sr.successCount > 0) bHok++
+                }
+            }
+            sr.errors?.forEach { (k, v) -> errs[k] = (errs[k] ?: 0) + v }
+            sr.attempts?.forEach {
+                if (it.ok) {
+                    ttfbSum += it.ttfbMs
+                    ttfbN++
+                }
+            }
+        }
+
+        s.blockedSuccess = bS
+        s.blockedTotal = bT
+        s.blockedHosts = bH
+        s.blockedHostsOk = bHok
+        s.canarySuccess = cS
+        s.canaryTotal = cT
+        s.canaryHosts = cH
+        s.canaryHostsOk = cHok
+        s.errorSummary = if (errs.isEmpty()) null else errs
+        s.avgTtfbMs = if (ttfbN > 0) ttfbSum / ttfbN else 0
+        val (lo, hi) = TestReportUtils.wilson(bS, bT)
+        s.ciLow = (lo * 100).roundToInt()
+        s.ciHigh = (hi * 100).roundToInt()
+        s.verdict = if (s.kindOrDefault == StrategyResult.KIND_BASELINE) {
+            StrategyResult.VERDICT_BASE
+        } else {
+            StrategyScoring.verdict(bS, bT, cS, cT, baselineCanaryRate)
+        }
+    }
+
+    /**
+     * Без базового прогона классы хостов неизвестны: определяем их по итогам как анализатор —
+     * канарейка = открылась в ≥60% завершённых стратегий. Вызывать на главном потоке.
+     */
+    private fun posthocClassify() {
+        val runs = strategies.filter { it.isCompleted && it.kindOrDefault != StrategyResult.KIND_BASELINE }
+        if (runs.size < 3) return
+        val seen = HashMap<String, Int>()
+        val ok = HashMap<String, Int>()
+        for (r in runs) for (sr in r.siteResults) {
+            seen[sr.site] = (seen[sr.site] ?: 0) + 1
+            if (sr.successCount > 0) ok[sr.site] = (ok[sr.site] ?: 0) + 1
+        }
+        val infos = LinkedHashMap(hostInfos)
+        for ((site, n) in seen) {
+            val share = (ok[site] ?: 0).toDouble() / n
+            val info = infos[site] ?: HostInfo(site, HostInfo.CLASS_BLOCKED).also { infos[site] = it }
+            if (info.hostClass == HostInfo.CLASS_DEAD) continue
+            info.hostClass = when {
+                (ok[site] ?: 0) == 0 -> HostInfo.CLASS_BLOCKED
+                share >= 0.6 -> HostInfo.CLASS_CANARY
+                else -> HostInfo.CLASS_BLOCKED
+            }
+        }
+        hostInfos = infos
+        meta.hosts = infos.values.toList()
+        strategies.filter { it.isCompleted }.forEach { computeStats(it) }
+    }
+
+    /** Контроль дрейфа по контрольным пробам. Вызывать на главном потоке. */
+    private fun computeDrift(): String? {
+        val ctrl = strategies.filter { it.kindOrDefault == StrategyResult.KIND_CONTROL && it.isCompleted }
+        if (ctrl.size < 2) return null
+        val rates = ctrl.sortedBy { it.runOrder }.map {
+            if (it.blockedTotal > 0) it.blockedRate else it.successPercentage / 100.0
+        }
+        val min = (rates.minOrNull() ?: 0.0) * 100
+        val max = (rates.maxOrNull() ?: 0.0) * 100
+        val series = rates.joinToString(" → ") { "${(it * 100).roundToInt()}%" }
+        return if (max - min > 20.0) {
+            "⚠️ Дрейф сети: контроль ($series) — результаты прогона ненадёжны, повторите тест"
+        } else {
+            "Контроль стабилен ($series)"
+        }
+    }
+
+    private fun buildSummary(): String {
+        val done = strategies.filter { it.isCompleted && it.kindOrDefault != StrategyResult.KIND_BASELINE }
+        val byVerdict = done.groupingBy { it.verdict ?: "?" }.eachCount()
+        val infos = hostInfos.values
+        return buildString {
+            append(getString(R.string.test_complete))
+            if (byVerdict.isNotEmpty()) {
+                append("\nTOP ${byVerdict[StrategyResult.VERDICT_TOP] ?: 0} · OK ${byVerdict[StrategyResult.VERDICT_OK] ?: 0} · ")
+                append("без эффекта ${byVerdict[StrategyResult.VERDICT_NO_EFFECT] ?: 0} · вредных ${byVerdict[StrategyResult.VERDICT_HARMFUL] ?: 0}")
+            }
+            if (infos.isNotEmpty()) {
+                append("\nХосты: заблок. ${infos.count { it.hostClass == HostInfo.CLASS_BLOCKED }}, ")
+                append("канарейки ${infos.count { it.hostClass == HostInfo.CLASS_CANARY }}, ")
+                append("мёртвые ${infos.count { it.hostClass == HostInfo.CLASS_DEAD }}")
+            }
+            if (meta.duplicates.isNotEmpty()) append("\nДубликатов пропущено: ${meta.duplicates.size}")
+            if (meta.skipped.isNotEmpty()) append("\nПропущено по линтеру: ${meta.skipped.size}")
+            meta.drift?.let { append("\n").append(it) }
+        }
+    }
+
+    private fun restoreSavedSettings() {
+        if (!prefs.getBoolean(KEY_HAS_SAVED, false)) return
+        prefs.edit(commit = true) {
+            putString("byedpi_cmd_args", prefs.getStringNotNull(KEY_SAVED_CMD, savedCmd))
+            putBoolean("byedpi_enable_cmd_settings", prefs.getBoolean(KEY_SAVED_CMD_ENABLE, true))
+            putBoolean(KEY_HAS_SAVED, false)
         }
     }
 
@@ -312,7 +780,7 @@ class TestActivity : BaseActivity() {
 
         lifecycleScope.launch(Dispatchers.IO) {
             isTesting = false
-            updateCmdArgs(savedCmd)
+            restoreSavedSettings()
 
             testJob?.cancel()
             testJob = null
@@ -322,14 +790,24 @@ class TestActivity : BaseActivity() {
             }
 
             withContext(Dispatchers.Main) {
+                if (meta.hosts.none { it.hostClass == HostInfo.CLASS_CANARY } &&
+                    strategies.none { it.kindOrDefault == StrategyResult.KIND_BASELINE && it.isCompleted }
+                ) {
+                    posthocClassify()
+                }
+                meta.drift = computeDrift()
+                meta.finishedAt = System.currentTimeMillis()
+                meta.summary = buildSummary()
+
                 window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                 startStopButton.text = getString(R.string.test_start)
-                progressTextView.text = getString(R.string.test_complete)
+                progressTextView.text = meta.summary
 
                 strategyAdapter.setTestingState(false)
                 strategyAdapter.updateStrategies(strategies, sortByPercentage = true)
 
                 saveResults(strategies)
+                saveMeta(meta)
             }
         }
     }
@@ -337,6 +815,7 @@ class TestActivity : BaseActivity() {
     private fun addToHistory(command: String) {
         lifecycleScope.launch(Dispatchers.IO) {
             updateCmdArgs(command)
+            prefs.edit(commit = true) { putBoolean("byedpi_enable_cmd_settings", true) }
             cmdHistoryUtils.addCommand(command)
 
             val mode = prefs.mode()
@@ -355,10 +834,17 @@ class TestActivity : BaseActivity() {
         }
     }
 
+    // ------------------------------------------------------------------
+    // Сохранение
+    // ------------------------------------------------------------------
+
     private fun saveResults(results: List<StrategyResult>) {
-        val file = File(filesDir, "proxy_test_results.json")
-        val json = gson.toJson(results)
-        file.writeText(json)
+        try {
+            val file = File(filesDir, "proxy_test_results.json")
+            val json = gson.toJson(results)
+            file.writeText(json)
+        } catch (_: Exception) {
+        }
     }
 
     private fun loadResults(): List<StrategyResult> {
@@ -376,49 +862,299 @@ class TestActivity : BaseActivity() {
         }
     }
 
+    private fun saveMeta(m: TestMeta) {
+        try {
+            File(filesDir, META_FILE).writeText(gson.toJson(m))
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun loadMeta(): TestMeta? {
+        val file = File(filesDir, META_FILE)
+        if (!file.exists()) return null
+        return try {
+            val m = gson.fromJson(file.readText(), TestMeta::class.java) ?: return null
+            // Gson может оставить null в не-null полях старого/битого файла
+            if (m.hosts == null) m.hosts = emptyList()
+            if (m.settings == null) m.settings = emptyMap()
+            if (m.duplicates == null) m.duplicates = emptyList()
+            if (m.skipped == null) m.skipped = emptyList()
+            m
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     private fun loadSites(): List<String> {
         DomainListUtils.syncLists(this)
         return DomainListUtils.getActiveDomains(this)
     }
 
+    private fun parseCommandList(content: String): List<String> {
+        val sniValue = prefs.getStringNotNull("byedpi_proxytest_sni", "google.com")
+        return content.replace("{sni}", "\"${sniValue}\"")
+            .lines()
+            .map { it.trim() }
+            .filter { it.isNotEmpty() && !it.startsWith("#") }
+    }
+
     private fun loadCmds(): List<String> {
         val userCommands = prefs.getBoolean("byedpi_proxytest_usercommands", false)
-        val sniValue = prefs.getStringNotNull("byedpi_proxytest_sni", "google.com")
 
         return if (userCommands) {
-            val content = prefs.getStringNotNull("byedpi_proxytest_commands", "")
-            content.replace("{sni}", "\"${sniValue}\"").lines().map { it.trim() }.filter { it.isNotEmpty() }
+            parseCommandList(prefs.getStringNotNull("byedpi_proxytest_commands", ""))
         } else {
-            val content = assets.open("proxytest_strategies.list").bufferedReader().readText()
-            content.replace("{sni}", "\"${sniValue}\"").lines().map { it.trim() }.filter { it.isNotEmpty() }
+            parseCommandList(assets.open("proxytest_strategies.list").bufferedReader().readText())
         }
+    }
+
+    // ------------------------------------------------------------------
+    // Логи и отчёты
+    // ------------------------------------------------------------------
+
+    private fun sortedCompleted(): List<StrategyResult> =
+        strategies.filter { it.isCompleted }.sortedWith(StrategyScoring.comparator)
+
+    /**
+     * Текстовый лог. Строки «host - k/n» и «X/Y» в прежнем формате (их разбирает
+     * scripts/analyze_proxytest_log.py), всё дополнительное — в строках, начинающихся с «#».
+     */
+    private fun buildTextLog(env: Map<String, Any?>?): String {
+        val sb = StringBuilder()
+        val completed = sortedCompleted()
+        val infos = hostInfos.values
+
+        sb.appendLine("# HiAgainYTie — отчёт «Подбор стратегий» (формат v2)")
+        if (env != null) sb.append(TestReportUtils.environmentText(env))
+        if (meta.startedAt > 0) sb.appendLine("# started: ${TestReportUtils.iso(meta.startedAt)}")
+        if (meta.finishedAt > 0) sb.appendLine("# finished: ${TestReportUtils.iso(meta.finishedAt)}")
+        if (meta.settings.isNotEmpty()) {
+            sb.appendLine("# settings: " + meta.settings.entries.joinToString(", ") { "${it.key}=${it.value}" })
+        }
+        if (infos.isNotEmpty()) {
+            for (cls in listOf(HostInfo.CLASS_DEAD, HostInfo.CLASS_CANARY, HostInfo.CLASS_BLOCKED)) {
+                val hs = infos.filter { it.hostClass == cls }
+                sb.appendLine("# hosts $cls (${hs.size}): " + hs.joinToString(", ") { it.host })
+            }
+            infos.filter { it.hostClass == HostInfo.CLASS_DEAD || it.dnsError != null }.forEach {
+                sb.appendLine("#   dns ${it.host}: ${it.dnsError ?: "ok"}")
+            }
+        }
+        if (meta.duplicates.isNotEmpty()) sb.appendLine("# duplicates skipped: " + meta.duplicates.joinToString(" | "))
+        if (meta.skipped.isNotEmpty()) sb.appendLine("# lint skipped: " + meta.skipped.joinToString(" | "))
+        meta.drift?.let { sb.appendLine("# drift: $it") }
+        sb.appendLine("-------------")
+
+        completed.forEach { strategy ->
+            sb.appendLine(strategy.command)
+            val info = buildList {
+                add("kind=${strategy.kindOrDefault}")
+                strategy.verdict?.let { add("verdict=$it") }
+                if (strategy.blockedTotal > 0) {
+                    add("blocked=${strategy.blockedSuccess}/${strategy.blockedTotal} hosts=${strategy.blockedHostsOk}/${strategy.blockedHosts} ci=${strategy.ciLow}-${strategy.ciHigh}%")
+                }
+                if (strategy.canaryTotal > 0) {
+                    add("canary=${strategy.canarySuccess}/${strategy.canaryTotal} hosts=${strategy.canaryHostsOk}/${strategy.canaryHosts}")
+                }
+                if (strategy.avgTtfbMs > 0) add("ttfb=${strategy.avgTtfbMs}ms")
+                if (strategy.runOrder > 0) add("order=${strategy.runOrder}")
+                if (strategy.durationMs > 0) add("duration=${strategy.durationMs}ms")
+                strategy.warmupOk?.let { add("warmup=${if (it) "ok" else "fail"}") }
+                strategy.errorSummary?.let { e ->
+                    if (e.isNotEmpty()) add("errors=" + e.entries.joinToString(",") { "${it.key}:${it.value}" })
+                }
+            }
+            sb.appendLine("# " + info.joinToString(" "))
+            strategy.lintWarnings?.forEach { sb.appendLine("# lint: $it") }
+            sb.appendLine()
+
+            strategy.siteResults.forEach { site ->
+                sb.appendLine("${site.site} - ${site.successCount}/${site.totalCount}")
+                val extra = buildList {
+                    site.hostClass?.let { add(it) }
+                    if (site.avgTtfbMs > 0) add("ttfb=${site.avgTtfbMs}ms")
+                    if (site.lastHttpCode > 0) add("http=${site.lastHttpCode}")
+                    site.errors?.let { e ->
+                        if (e.isNotEmpty()) add(e.entries.joinToString(",") { "${it.key}:${it.value}" })
+                    }
+                }
+                if (extra.isNotEmpty()) sb.appendLine("#   ${site.site}: ${extra.joinToString(" ")}")
+            }
+
+            sb.appendLine("\n${strategy.successCount}/${strategy.totalRequests}")
+            sb.appendLine("-------------")
+        }
+        return sb.toString()
+    }
+
+    private fun buildJsonReport(env: Map<String, Any?>): String {
+        val report = linkedMapOf<String, Any?>(
+            "format" to "hiagainytie-proxytest-v2",
+            "environment" to env,
+            "settings" to meta.settings,
+            "started" to if (meta.startedAt > 0) TestReportUtils.iso(meta.startedAt) else null,
+            "finished" to if (meta.finishedAt > 0) TestReportUtils.iso(meta.finishedAt) else null,
+            "baseline_canary_rate" to baselineCanaryRate,
+            "drift" to meta.drift,
+            "duplicates_skipped" to meta.duplicates,
+            "lint_skipped" to meta.skipped,
+            "hosts" to hostInfos.values.toList(),
+            "strategies" to sortedCompleted().map { it.copy(isExpanded = false) }
+        )
+        return GsonBuilder().setPrettyPrinting().create().toJson(report)
     }
 
     private fun copyLog() {
         val completeStrategies = strategies.filter { it.isCompleted }
 
         if (completeStrategies.isEmpty()) {
-            Toast.makeText(this, R.string.toast_copied, Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Нет завершённых проверок", Toast.LENGTH_SHORT).show()
             return
         }
 
-        val sb = StringBuilder()
-
-        completeStrategies.forEach { strategy ->
-            sb.appendLine("${strategy.command}\n")
-
-            strategy.siteResults.forEach { site ->
-                sb.appendLine("${site.site} - ${site.successCount}/${site.totalCount}")
+        lifecycleScope.launch(Dispatchers.Default) {
+            val text = try {
+                buildTextLog(TestReportUtils.environment(this@TestActivity))
+            } catch (_: Exception) {
+                buildTextLog(null)
             }
-
-            sb.appendLine("\n${strategy.successCount}/${strategy.totalRequests}")
-            sb.appendLine("-------------")
+            withContext(Dispatchers.Main) {
+                val clipboard = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                val clip = android.content.ClipData.newPlainText("proxy_test_log", text)
+                clipboard.setPrimaryClip(clip)
+                Toast.makeText(this@TestActivity, R.string.toast_copied, Toast.LENGTH_SHORT).show()
+            }
         }
+    }
 
-        val clipboard = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
-        val clip = android.content.ClipData.newPlainText("proxy_test_log", sb.toString())
-        clipboard.setPrimaryClip(clip)
+    /** JSON (все попытки) + текстовый лог + logcat (теги proxy/SiteChecker) через «Поделиться». */
+    private fun shareReport() {
+        if (strategies.none { it.isCompleted }) {
+            Toast.makeText(this, "Нет завершённых проверок", Toast.LENGTH_SHORT).show()
+            return
+        }
+        Toast.makeText(this, "Готовлю отчёт…", Toast.LENGTH_SHORT).show()
+        lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                val env = TestReportUtils.environment(this@TestActivity)
+                val stamp = TestReportUtils.fileStamp()
+                val files = TestReportUtils.writeReportFiles(
+                    this@TestActivity,
+                    listOf(
+                        "proxytest_$stamp.json" to buildJsonReport(env),
+                        "proxytest_$stamp.txt" to buildTextLog(env),
+                        "logcat_$stamp.txt" to TestReportUtils.collectLogcat()
+                    )
+                )
+                withContext(Dispatchers.Main) {
+                    TestReportUtils.shareFiles(this@TestActivity, files, "HiAgainYTie: отчёт подбора стратегий $stamp")
+                }
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(this@TestActivity, "Ошибка экспорта: ${e.message}", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
 
-        Toast.makeText(this, R.string.toast_copied, Toast.LENGTH_SHORT).show()
+    private fun showLintReport() {
+        val list = try {
+            loadCmds()
+        } catch (_: Exception) {
+            emptyList()
+        }
+        val text = StrategyLinter.formatReport(StrategyLinter.lintList(list))
+        AlertDialog.Builder(this)
+            .setTitle("Проверка списка стратегий")
+            .setMessage(text)
+            .setPositiveButton(android.R.string.ok, null)
+            .setNeutralButton(R.string.cmd_history_copy) { _, _ ->
+                ClipboardUtils.copy(this, text, "lint")
+            }
+            .show()
+    }
+
+    private fun showLoadNextListDialog() {
+        val content = try {
+            assets.open(NEXT_LIST_ASSET).bufferedReader().readText()
+        } catch (_: Exception) {
+            ""
+        }
+        if (content.isBlank()) return
+        val count = content.lines().count { it.isNotBlank() && !it.trim().startsWith("#") }
+
+        AlertDialog.Builder(this)
+            .setTitle("Набор для следующего теста")
+            .setMessage(
+                "Загрузить $count стратегий (эталоны, сетка нарезки, изоляция -r/-o, калибровка TTL фейков, " +
+                    "-A с -T) в «Свой список стратегий»?\n\n" +
+                    "Рекомендуемые настройки: 3 запроса на хост, таймаут 6 с, 8 параллельных запросов, " +
+                    "пауза 2 с, базовый прогон, перемешивание, контроль, финал топ-5.\n\n" +
+                    "Перед тестом полезно: ⋮ → «Мой узел YouTube» — добавить свой узел googlevideo в проверку."
+            )
+            .setPositiveButton("Загрузить + настройки") { _, _ ->
+                prefs.edit(commit = true) {
+                    putBoolean("byedpi_proxytest_usercommands", true)
+                    putString("byedpi_proxytest_commands", content.trim())
+                    putString("byedpi_proxytest_requests", "3")
+                    putString("byedpi_proxytest_timeout", "6")
+                    putString("byedpi_proxytest_limit", "8")
+                    putString("byedpi_proxytest_delay", "2")
+                    putBoolean("byedpi_proxytest_baseline", true)
+                    putBoolean("byedpi_proxytest_shuffle", true)
+                    putBoolean("byedpi_proxytest_controls", true)
+                    putString("byedpi_proxytest_final_top", "5")
+                }
+                Toast.makeText(this, "Набор загружен ($count стратегий)", Toast.LENGTH_SHORT).show()
+            }
+            .setNeutralButton("Только список") { _, _ ->
+                prefs.edit(commit = true) {
+                    putBoolean("byedpi_proxytest_usercommands", true)
+                    putString("byedpi_proxytest_commands", content.trim())
+                }
+                Toast.makeText(this, "Список загружен ($count стратегий)", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun findYoutubeNode() {
+        progressTextView.text = "Определяю узел YouTube (redirector report_mapping)…"
+        lifecycleScope.launch {
+            val info = YoutubeNodeUtils.detect(this@TestActivity)
+            progressTextView.text = if (info.isOk) "Узел YouTube: ${info.nodes.joinToString(", ")}"
+            else "Узел YouTube не определён"
+            val text = info.describe()
+            val builder = AlertDialog.Builder(this@TestActivity)
+                .setTitle("Мой узел YouTube")
+                .setMessage(text)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setNeutralButton(R.string.cmd_history_copy) { _, _ ->
+                    ClipboardUtils.copy(this@TestActivity, text, "youtube_node")
+                }
+            if (info.isOk) {
+                builder.setPositiveButton("Добавить в проверку") { _, _ ->
+                    val ok = YoutubeNodeUtils.addToTestLists(this@TestActivity, info)
+                    Toast.makeText(
+                        this@TestActivity,
+                        if (ok) "Список «${YoutubeNodeUtils.LIST_NAME}» включён в проверку" else "Нет хостов для добавления",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+            builder.show()
+        }
+    }
+
+    companion object {
+        /** -a1 = только UDP-фейки (QUIC); TCP идёт без десинхронизации, т.е. «без обхода» */
+        const val BASELINE_CMD = "-a1"
+        const val DEFAULT_CONTROL_CMD = "-o1 -r-5+se -a1"
+        const val NEXT_LIST_ASSET = "proxytest_next.list"
+        private const val META_FILE = "proxy_test_meta.json"
+        private const val KEY_SAVED_CMD = "proxytest_saved_cmd"
+        private const val KEY_SAVED_CMD_ENABLE = "proxytest_saved_cmd_enable"
+        private const val KEY_HAS_SAVED = "proxytest_has_saved"
+        private const val KEY_DEFAULTS_V2 = "proxytest_defaults_v2"
     }
 }

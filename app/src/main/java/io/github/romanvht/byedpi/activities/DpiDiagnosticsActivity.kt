@@ -21,15 +21,17 @@ import io.github.romanvht.byedpi.services.ServiceManager
 import io.github.romanvht.byedpi.services.appStatus
 import io.github.romanvht.byedpi.utility.*
 import kotlinx.coroutines.*
-import java.io.InputStream
 import java.net.HttpURLConnection
-import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.Proxy
 import java.net.URL
 import java.util.Locale
-import kotlin.system.measureTimeMillis
 
+/**
+ * «Анализ ТСПУ»: DNS (системный / DoH на :443 / UDP 53), зондирование векторов обхода
+ * с по-хостовым журналом и базой «без обхода», раздельный замер скорости для лучших проб
+ * (YouTube-SNI / Google / Cloudflare), определение своего узла googlevideo и контроль дрейфа.
+ */
 class DpiDiagnosticsActivity : BaseActivity() {
 
     private lateinit var btnStartDiagnostics: MaterialButton
@@ -39,8 +41,11 @@ class DpiDiagnosticsActivity : BaseActivity() {
     private lateinit var tvRecommendedStrategy: TextView
     private lateinit var tvRecommendedSpeed: TextView
     private lateinit var tvRecommendedDns: TextView
+    private lateinit var tvYoutubeNode: TextView
     private lateinit var btnApplyStrategy: MaterialButton
     private lateinit var btnCopyReport: MaterialButton
+    private lateinit var btnAddNode: MaterialButton
+    private lateinit var btnShareReport: MaterialButton
     private lateinit var tvLog: TextView
 
     private val prefs by lazy { getPreferences() }
@@ -50,10 +55,12 @@ class DpiDiagnosticsActivity : BaseActivity() {
     private var diagnosticJob: Job? = null
     private var isRunning = false
     private var originalCmd: String = ""
+    private var originalCmdEnable: Boolean = true
     private var synthesizedStrategy: String = ""
     private var bestSpeedMbps: Double = 0.0
     private var bestQualityRating: String = ""
-    private var recommendedDnsIp: String = "8.8.8.8"
+    private var recommendedDnsIp: String? = null
+    private var nodeInfo: YoutubeNodeUtils.NodeInfo? = null
     private val fullReportBuilder = StringBuilder()
 
     private data class Probe(
@@ -62,16 +69,37 @@ class DpiDiagnosticsActivity : BaseActivity() {
         val command: String,
         var success: Int = 0,
         var total: Int = 0,
-        var speedMbps: Double = 0.0,
-        var latencyMs: Long = 0L
+        var blockedOk: Int = 0,
+        var blockedTotal: Int = 0,
+        var canaryOk: Int = 0,
+        var canaryTotal: Int = 0,
+        var avgTtfbMs: Long = 0,
+        var speeds: List<SpeedSample> = emptyList()
+    ) {
+        val blockedRate: Double get() = if (blockedTotal > 0) blockedOk.toDouble() / blockedTotal else 0.0
+        val canaryRate: Double get() = if (canaryTotal > 0) canaryOk.toDouble() / canaryTotal else 1.0
+        val ytSpeed: Double get() = speeds.firstOrNull { it.tag == "yt" }?.mbps ?: 0.0
+        val bestGoogleSpeed: Double
+            get() = speeds.filter { it.tag != "cf" }.maxOfOrNull { it.mbps } ?: 0.0
+    }
+
+    private data class SpeedSample(
+        val tag: String,
+        val label: String,
+        val url: String,
+        var mbps: Double = 0.0,
+        var bytes: Long = 0,
+        var ttfbMs: Long = 0,
+        var bodyMs: Long = 0,
+        var httpCode: Int = 0,
+        var error: String? = null,
+        val timeline: MutableList<String> = mutableListOf()
     )
 
-    private data class DnsTestResult(
+    private data class DnsProvider(
         val name: String,
-        val endpoint: String,
-        val ip: String,
-        var isWorking: Boolean = false,
-        var latencyMs: Long = 0L
+        val dohEndpoint: String,
+        val ip: String
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -93,8 +121,11 @@ class DpiDiagnosticsActivity : BaseActivity() {
         tvRecommendedStrategy = findViewById(R.id.tvRecommendedStrategy)
         tvRecommendedSpeed = findViewById(R.id.tvRecommendedSpeed)
         tvRecommendedDns = findViewById(R.id.tvRecommendedDns)
+        tvYoutubeNode = findViewById(R.id.tvYoutubeNode)
         btnApplyStrategy = findViewById(R.id.btnApplyStrategy)
         btnCopyReport = findViewById(R.id.btnCopyReport)
+        btnAddNode = findViewById(R.id.btnAddNode)
+        btnShareReport = findViewById(R.id.btnShareReport)
         tvLog = findViewById(R.id.tvDiagnosticLog)
 
         btnStartDiagnostics.setOnClickListener {
@@ -105,12 +136,17 @@ class DpiDiagnosticsActivity : BaseActivity() {
             }
         }
 
-        btnApplyStrategy.setOnClickListener {
-            applySynthesizedStrategy()
-        }
-
-        btnCopyReport.setOnClickListener {
-            copyReportToClipboard()
+        btnApplyStrategy.setOnClickListener { applySynthesizedStrategy() }
+        btnCopyReport.setOnClickListener { copyReportToClipboard() }
+        btnShareReport.setOnClickListener { shareReport() }
+        btnAddNode.setOnClickListener {
+            val info = nodeInfo ?: return@setOnClickListener
+            val ok = YoutubeNodeUtils.addToTestLists(this, info)
+            Toast.makeText(
+                this,
+                if (ok) "Список «${YoutubeNodeUtils.LIST_NAME}» включён в «Подбор стратегий»" else "Нет хостов для добавления",
+                Toast.LENGTH_SHORT
+            ).show()
         }
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -131,10 +167,12 @@ class DpiDiagnosticsActivity : BaseActivity() {
         return super.onOptionsItemSelected(item)
     }
 
+    @Synchronized
     private fun log(message: String) {
         fullReportBuilder.appendLine(message)
+        val snapshot = fullReportBuilder.toString()
         lifecycleScope.launch(Dispatchers.Main) {
-            tvLog.text = fullReportBuilder.toString()
+            tvLog.text = snapshot
         }
     }
 
@@ -144,165 +182,276 @@ class DpiDiagnosticsActivity : BaseActivity() {
         }
     }
 
+    private fun fmt(v: Double): String = String.format(Locale.US, "%.1f", v)
+
+    private fun restoreCmd() {
+        prefs.edit(commit = true) {
+            putString("byedpi_cmd_args", originalCmd)
+            putBoolean("byedpi_enable_cmd_settings", originalCmdEnable)
+        }
+    }
+
+    private suspend fun startProxyWith(command: String): Boolean {
+        prefs.edit(commit = true) {
+            putBoolean("byedpi_enable_cmd_settings", true)
+            putString("byedpi_cmd_args", command)
+        }
+        if (appStatus.first == AppStatus.Running) {
+            ServiceManager.stop(this)
+            waitForStatus(AppStatus.Halted)
+        }
+        ServiceManager.start(this, Mode.Proxy)
+        if (!waitForStatus(AppStatus.Running)) return false
+        delay(400)
+        return true
+    }
+
+    private suspend fun stopProxy() {
+        if (appStatus.first == AppStatus.Running) {
+            ServiceManager.stop(this)
+            waitForStatus(AppStatus.Halted)
+        }
+        delay(300)
+    }
+
     private fun startDiagnostics() {
         isRunning = true
         originalCmd = prefs.getCmdArgs()
-        fullReportBuilder.clear()
+        originalCmdEnable = prefs.getCmdEnable()
+        nodeInfo = null
+        synchronized(this) { fullReportBuilder.clear() }
         cardRecommendation.visibility = View.GONE
+        btnAddNode.visibility = View.GONE
+        tvYoutubeNode.visibility = View.GONE
         progressBar.visibility = View.VISIBLE
         btnStartDiagnostics.text = "Остановить"
 
         log("========== ЗАПУСК АНАЛИЗА ТСПУ И СКОРОСТИ ПОТОКА ==========")
-        log("Время запуска: " + java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(java.util.Date()))
-        log("Устройство: ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} (Android ${android.os.Build.VERSION.RELEASE})\n")
+        log("Время запуска: " + TestReportUtils.isoNow())
+        try {
+            log(TestReportUtils.environmentText(TestReportUtils.environment(this)).trimEnd())
+        } catch (_: Exception) {
+            log("Устройство: ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} (Android ${android.os.Build.VERSION.RELEASE})")
+        }
+        log("")
 
         diagnosticJob = lifecycleScope.launch(Dispatchers.IO) {
             try {
                 val ip = prefs.getStringNotNull("byedpi_proxy_ip", "127.0.0.1")
                 val port = prefs.getIntStringNotNull("byedpi_proxy_port", 1080)
+                val socks = Proxy(Proxy.Type.SOCKS, InetSocketAddress(ip, port))
 
-                // ================= ЭТАП 1: DNS ТЕСТ =================
-                updateStatus("1/3: Проверка DNS и задержек DoH...")
-                log("--- [1/3] Проверка DNS и DoH серверов ---")
-                val dnsResults = testDns()
-
-                val bestDns = dnsResults.filter { it.isWorking }.minByOrNull { it.latencyMs }
-                if (bestDns != null) {
-                    recommendedDnsIp = bestDns.ip
-                    log("-> Рекомендованный DNS: ${bestDns.name} (${bestDns.ip}, ${bestDns.latencyMs} мс)\n")
-                } else {
-                    recommendedDnsIp = "8.8.8.8"
-                    log("-> Рекомендованный DNS: Google (8.8.8.8, резервный)\n")
-                }
-
+                // ================= ЭТАП 1: DNS =================
+                updateStatus("1/5: DNS — системный, DoH (443) и UDP 53…")
+                log("--- [1/5] DNS: системный резолвер, DoH (RFC 8484, порт 443), UDP 53 ---")
+                testDns()
                 if (!isActive) return@launch
 
-                // ================= ЭТАП 2: ЗОНДИРОВАНИЕ DPI И ЗАМЕР СКОРОСТИ =================
-                updateStatus("2/3: Зондирование ТСПУ и замер скорости YouTube...")
-                log("--- [2/3] Зондирование векторов DPI и замер скорости потока ---")
+                // ================= ЭТАП 2: ЗОНДИРОВАНИЕ =================
+                updateStatus("2/5: Зондирование векторов DPI…")
+                log("\n--- [2/5] Зондирование векторов DPI (2 запроса на хост, по-хостовый журнал) ---")
 
-                // Хосты для проверки доступности (YouTube/CDN + типично блокируемые).
-                // Реальный замер скорости потока ведётся отдельно через Google CDN
-                // (см. measureSpeedBenchmark) — именно он вскрывает ТСПУ-троттлинг.
+                // Хосты: YouTube-SNI (обычно блокируются), «канарейки» (обычно открываются без
+                // обхода) и не-Google контроль. Классы определяются по прямому запросу.
                 val targetHosts = listOf(
                     "https://www.youtube.com",
+                    "https://youtubei.googleapis.com",
+                    "https://redirector.googlevideo.com/report_mapping?di=no",
                     "https://i.ytimg.com",
                     "https://yt3.ggpht.com",
                     "https://rutracker.org",
                     "https://discord.com"
                 )
 
-                // Набор стратегий подобран по результатам реальных замеров (testStrat.txt /
-                // tsputest.txt) на мобильной сети Билайн: включены доказанно лучшие
-                // (26/32 ≈ 81% доступности) и профили, показавшие 75%, а также ротация
-                // белого списка РФ (Whitelist Fake SNI) для обхода DPI-фильтрации.
+                // Фейк-пробы с -t5: с TTL 8 по умолчанию фейки ломали даже незаблокированные хосты.
                 val probes = listOf(
-                    Probe("1. Прямой запрос (базовый ТСПУ)", "direct", ""),
+                    Probe("1. Прямой запрос (без обхода, база)", "direct", "-a1"),
                     Probe("2. Сплит в середине SNI (-s1+sm)", "split_mid", "-s1+sm -a1"),
                     Probe("3. Перемешивание пакетов (-d1+s -d3+s)", "disorder", "-d1+s -d3+s -a1"),
                     Probe("4. Оверлап байтов (-o1)", "overlap", "-o1 -a1"),
                     Probe("5. Реверс хвоста SNI (-o1 -r-5+se)", "tail_rev", "-o1 -r-5+se -a1"),
                     Probe("6. ТСПУ-профиль (-Qr -o1 -d3+s -r-5+se)", "tspu_best", "-Qr -o1 -d3+s -r-5+se -a1"),
-                    Probe("7. Фейк-SNI gosuslugi.ru (РФ)", "fake_gosuslugi", "-n \"gosuslugi.ru\" -Qr -f-1 -a1"),
-                    Probe("8. Фейк-SNI ya.ru (РФ)", "fake_yaru", "-n \"ya.ru\" -Qr -f-1 -a1"),
-                    Probe("9. Фейк-SNI ozon.ru (РФ)", "fake_ozon", "-n \"ozon.ru\" -Qr -f-1 -a1"),
-                    Probe("10. Фейк-SNI vk.com (РФ)", "fake_vk", "-n \"vk.com\" -Qr -f-1 -a1"),
-                    Probe("11. Фейк-SNI rutube.ru (РФ)", "fake_rutube", "-n \"rutube.ru\" -Qr -f-1 -a1"),
-                    Probe("12. Топ-стратегия: -o3 -d7 -a1", "top_o3d7", "-o3 -d7 -a1"),
-                    Probe("13. Топ-стратегия: -o1+s -d3+s -a1", "top_o1d3", "-o1+s -d3+s -a1"),
-                    Probe("14. Топ-стратегия: -r5+s -s25+s ...", "top_r5s25", "-r5+s -s25+s -a1 -At,r,s -s50 -r5+s -s50+s -a1"),
-                    Probe("15. Топ-стратегия: -Qr -o1 -d3+s -r-5+se -a1", "top_qr", "-Qr -o1 -d3+s -r-5+se -a1"),
-                    Probe("16. Топ-стратегия: многоступенчатый сплит", "top_multisplit", "-d1 -s1+s -d3+s -s6+s -d9+s -s12+s -d15+s -s20+s -d25+s -s30+s -d35+s -a1")
+                    Probe("7. Фейк-SNI gosuslugi.ru, TTL 5", "fake_gosuslugi", "-n \"gosuslugi.ru\" -Qr -f-1 -t5 -a1"),
+                    Probe("8. Фейк-SNI ya.ru, TTL 5", "fake_yaru", "-n \"ya.ru\" -Qr -f-1 -t5 -a1"),
+                    Probe("9. Фейк-SNI vk.com, md5sig", "fake_vk_md5", "-n \"vk.com\" -Qr -f-1 -S -a1"),
+                    Probe("10. Топ: -o3 -d7", "top_o3d7", "-o3 -d7 -a1"),
+                    Probe("11. Топ: -o1+s -d3+s", "top_o1d3", "-o1+s -d3+s -a1"),
+                    Probe("12. Топ: -r5+s -s25+s (+ -A)", "top_r5s25", "-r5+s -s25+s -a1 -At,r,s,c -s50 -r5+s -s50+s -a1"),
+                    Probe("13. Топ: -d1 + плотные сплиты SNI", "top_dense", "-d1 -s1+s -s3+s -s6+s -s9+s -s12+s -s15+s -s20+s -s30+s -a1"),
+                    Probe("14. Сетка: -d1 -s1:8:3+s", "grid_d1s8", "-d1 -s1:8:3+s -a1"),
+                    Probe("15. Контроль: прямой запрос (повтор)", "direct_ctrl", "-a1")
                 )
 
-                if (appStatus.first == AppStatus.Running) {
-                    ServiceManager.stop(this@DpiDiagnosticsActivity)
-                    waitForStatus(AppStatus.Halted)
-                }
+                stopProxy()
+                // После остановки VPN-сервиса сеть перестраивается — выждать, иначе первые пробы врут
+                delay(1500)
+
+                var canaryHosts: Set<String> = emptySet()
 
                 for ((idx, probe) in probes.withIndex()) {
                     if (!isActive) break
 
-                    updateStatus("2/3: Тестирование ${idx + 1}/${probes.size}: ${probe.name}...")
-                    log("Проверка [${probe.name}]...")
-                    prefs.edit(commit = true) {
-                        putBoolean("byedpi_enable_cmd_settings", true)
-                        putString("byedpi_cmd_args", probe.command)
-                    }
+                    updateStatus("2/5: Проба ${idx + 1}/${probes.size}: ${probe.name}…")
+                    log("Проверка [${probe.name}]  ${probe.command}")
+                    StrategyLinter.lint(probe.command).filter { it.severity != StrategyLinter.Severity.INFO }
+                        .forEach { log("  линтер: $it") }
 
-                    ServiceManager.start(this@DpiDiagnosticsActivity, Mode.Proxy)
-                    if (!waitForStatus(AppStatus.Running)) {
+                    if (!startProxyWith(probe.command)) {
                         log("  [Ошибка запуска прокси]")
                         continue
                     }
-                    delay(400)
+                    val warm = siteChecker.warmUp()
+                    if (!warm) log("  (прогрев через прокси не прошёл)")
 
-                    val results = siteChecker.checkSitesAsync(
+                    val details = siteChecker.checkSitesDetailed(
                         sites = targetHosts,
-                        requestsCount = 1,
+                        requestsCount = 2,
                         requestTimeout = 5,
-                        concurrentRequests = 3,
-                        fullLog = true
+                        concurrentRequests = 4
                     )
 
-                    val successCount = results.count { it.second > 0 }
-                    val totalRequests = targetHosts.size
-                    probe.success = successCount
-                    probe.total = totalRequests
-
-                    // If at least 1 site accessible, measure real stream throughput
-                    if (successCount > 0) {
-                        val (speed, lat) = measureSpeedBenchmark(ip, port)
-                        probe.speedMbps = speed
-                        probe.latencyMs = lat
-
-                        val quality = getQualityBadge(speed)
-                        val percent = (successCount * 100) / totalRequests
-                        val speedStr = String.format(Locale.US, "%.1f", speed)
-                        log("  Доступность: $successCount/$totalRequests ($percent%) | Задержка: ${lat} мс")
-                        log("  Скорость потока (Google CDN): $speedStr Мбит/с -> $quality\n")
-                    } else {
-                        log("  Результат: 0/$totalRequests (0% - Полная блокировка ТСПУ)\n")
+                    if (probe.tag == "direct") {
+                        canaryHosts = details.filter { it.successCount > 0 }.map { it.site }.toSet()
+                        log("  База: без обхода открываются ${canaryHosts.size}/${targetHosts.size} хостов (канарейки)")
                     }
 
-                    ServiceManager.stop(this@DpiDiagnosticsActivity)
-                    waitForStatus(AppStatus.Halted)
-                    delay(250)
+                    probe.success = details.sumOf { it.successCount }
+                    probe.total = details.sumOf { it.totalCount }
+                    val blocked = details.filter { it.site !in canaryHosts }
+                    val canary = details.filter { it.site in canaryHosts }
+                    probe.blockedOk = blocked.sumOf { it.successCount }
+                    probe.blockedTotal = blocked.sumOf { it.totalCount }
+                    probe.canaryOk = canary.sumOf { it.successCount }
+                    probe.canaryTotal = canary.sumOf { it.totalCount }
+                    val okT = details.filter { it.avgTtfbMs > 0 }
+                    probe.avgTtfbMs = if (okT.isEmpty()) 0 else okT.sumOf { it.avgTtfbMs } / okT.size
+
+                    for (d in details) {
+                        val mark = if (d.successCount > 0) "✓" else "✗"
+                        val cls = if (d.site in canaryHosts) " [канарейка]" else ""
+                        val extra = if (d.successCount > 0) {
+                            "${d.avgTtfbMs} мс" + (if (d.lastHttpCode > 0) ", HTTP ${d.lastHttpCode}" else "")
+                        } else {
+                            d.errors.entries.joinToString(", ") { "${SiteCheckUtils.describeError(it.key)} ×${it.value}" }
+                        }
+                        log("    $mark ${URL(d.site).host} ${d.successCount}/${d.totalCount} · $extra$cls")
+                    }
+
+                    val percent = if (probe.total > 0) probe.success * 100 / probe.total else 0
+                    val harm = probe.canaryTotal > 0 && probe.canaryRate < 0.75
+                    log(
+                        "  Итог: $percent% · заблок. ${probe.blockedOk}/${probe.blockedTotal} · " +
+                            "канарейки ${probe.canaryOk}/${probe.canaryTotal}" +
+                            (if (probe.avgTtfbMs > 0) " · TTFB ${probe.avgTtfbMs} мс" else "") +
+                            (if (harm && probe.tag != "direct" && probe.tag != "direct_ctrl") " · ⚠️ ВРЕД: роняет канарейки" else "")
+                    )
+                    log("")
                 }
 
+                stopProxy()
                 if (!isActive) return@launch
 
-                // ================= ЭТАП 3: СИНТЕЗ СТРАТЕГИИ И ВЫБОР ТОПА =================
-                updateStatus("3/3: Анализ результатов и синтез лучшей стратегии...")
-                log("--- [3/3] Синтез оптимальной стратегии по скорости и стабильности ---")
-
-                synthesizeBestStrategy(probes)
-
-                val speedStr = String.format(Locale.US, "%.1f", bestSpeedMbps)
-                log("🏆 ВЫБРАНА СТРАТЕГИЯ:")
-                log("👉 $synthesizedStrategy")
-                log("⚡ Замеренная скорость: $speedStr Мбит/с ($bestQualityRating)")
-                log("🌐 DNS: $recommendedDnsIp")
-                if (bestSpeedMbps < 5.0) {
-                    log("⚠️ ОБНАРУЖЕН ТСПУ-ТРОТТЛИНГ: скорость видеопотока искусственно зажата.")
-                    log("   Рекомендация: включите DoH/DoT (напр. Google 8.8.8.8) и режим VPN,")
-                    log("   либо смените профиль обхода — ТСПУ ограничивает не блокировкой, а скоростью.")
+                // Контроль дрейфа: прямой запрос в начале и в конце
+                val d1 = probes.first { it.tag == "direct" }
+                val d2 = probes.first { it.tag == "direct_ctrl" }
+                if (d1.total > 0 && d2.total > 0) {
+                    val drift = kotlin.math.abs(d1.success - d2.success)
+                    log(
+                        if (drift > 2) "⚠️ Дрейф сети: прямой запрос ${d1.success}/${d1.total} → ${d2.success}/${d2.total}. Результаты менее надёжны."
+                        else "Контроль дрейфа: прямой запрос ${d1.success}/${d1.total} → ${d2.success}/${d2.total} — стабильно."
+                    )
                 }
+
+                // ================= ЭТАП 3: СКОРОСТЬ ДЛЯ ЛУЧШИХ =================
+                val candidates = probes.filter {
+                    it.command.isNotBlank() && it.tag != "direct" && it.tag != "direct_ctrl" &&
+                        it.blockedOk > 0 && it.canaryRate >= 0.75
+                }.sortedWith(compareByDescending<Probe> { it.blockedRate }.thenBy {
+                    if (it.avgTtfbMs > 0) it.avgTtfbMs else Long.MAX_VALUE
+                }).take(3)
+
+                updateStatus("3/5: Замер скорости для ${candidates.size} лучших проб…")
+                log("\n--- [3/5] Замер скорости (каждый URL отдельно, окно 5 с от первого байта) ---")
+                if (candidates.isEmpty()) log("Нет проб, открывающих заблокированные хосты без вреда — замер пропущен")
+
+                for (probe in candidates) {
+                    if (!isActive) break
+                    log("[${probe.name}]")
+                    if (!startProxyWith(probe.command)) {
+                        log("  [Ошибка запуска прокси]")
+                        continue
+                    }
+                    siteChecker.warmUp()
+                    probe.speeds = measureSpeedBenchmark(socks)
+                    for (s in probe.speeds) {
+                        if (s.error == null) {
+                            log(
+                                "  ${s.label}: ${fmt(s.mbps)} Мбит/с · ${s.bytes / 1024} КБ за ${s.bodyMs} мс · " +
+                                    "TTFB ${s.ttfbMs} мс · ${s.timeline.joinToString(" ")}"
+                            )
+                        } else {
+                            log("  ${s.label}: ошибка — ${s.error}" + (if (s.bytes > 0) " (получено ${s.bytes / 1024} КБ)" else ""))
+                        }
+                    }
+                    log("  Качество (по YouTube-SNI): ${getQualityBadge(if (probe.ytSpeed > 0) probe.ytSpeed else probe.bestGoogleSpeed)}")
+                }
+                stopProxy()
+                if (!isActive) return@launch
+
+                // ================= ЭТАП 4: СИНТЕЗ =================
+                updateStatus("4/5: Выбор лучшей стратегии…")
+                log("\n--- [4/5] Выбор стратегии: доступность заблокированных → без вреда → скорость → задержка ---")
+                synthesizeBestStrategy(probes, candidates)
+
+                // ================= ЭТАП 5: СВОЙ УЗЕЛ YOUTUBE =================
+                updateStatus("5/5: Определение своего узла YouTube…")
+                log("\n--- [5/5] Свой узел YouTube (redirector report_mapping) ---")
+                var info = YoutubeNodeUtils.fetchInfo(null, "напрямую", 6000)
+                if (!info.isOk && synthesizedStrategy.isNotBlank() && isActive) {
+                    if (startProxyWith(synthesizedStrategy)) {
+                        info = YoutubeNodeUtils.fetchInfo(socks, "прокси с выбранной стратегией", 7000)
+                    }
+                    stopProxy()
+                }
+                nodeInfo = info
+                log(info.describe().trimEnd())
+                if (info.isOk) {
+                    log("→ Нажмите «Узел → в тест», чтобы проверять именно свой узел в «Подборе стратегий».")
+                }
+
+                val speedStr = fmt(bestSpeedMbps)
+                log("\n🏆 ВЫБРАНА СТРАТЕГИЯ:")
+                log("👉 $synthesizedStrategy")
+                log("⚡ Скорость (YouTube-SNI): $speedStr Мбит/с ($bestQualityRating)")
+                log("🌐 DNS: ${recommendedDnsIp ?: "без изменений"} (влияет только на режим VPN)")
                 log("===============================================================\n")
+
+                val bestProbe = candidates.firstOrNull { it.command == synthesizedStrategy }
+                val speedsLine = bestProbe?.speeds?.joinToString(" · ") {
+                    "${it.label.substringBefore(' ')} ${if (it.error == null) fmt(it.mbps) else "—"}"
+                }
 
                 withContext(Dispatchers.Main) {
                     tvRecommendedStrategy.text = synthesizedStrategy
-                    tvRecommendedSpeed.text = "⚡ Скорость YouTube: $speedStr Мбит/с ($bestQualityRating)"
-                    tvRecommendedDns.text = "🌐 Рекомендуемый DNS: $recommendedDnsIp"
+                    tvRecommendedSpeed.text = "⚡ Скорость YouTube: $speedStr Мбит/с ($bestQualityRating)" +
+                        (if (!speedsLine.isNullOrBlank()) "\n$speedsLine Мбит/с" else "")
+                    tvRecommendedDns.text = "🌐 DNS для VPN: ${recommendedDnsIp ?: "оставить текущий"}"
+                    if (info.isOk) {
+                        tvYoutubeNode.text = "📍 Узел YouTube: ${info.nodes.joinToString(", ")}"
+                        tvYoutubeNode.visibility = View.VISIBLE
+                        btnAddNode.visibility = View.VISIBLE
+                    }
                     cardRecommendation.visibility = View.VISIBLE
-                    tvStatus.text = "Диагностика завершена! Найдена лучшая стратегия."
+                    tvStatus.text = "Диагностика завершена!"
                     progressBar.visibility = View.GONE
                     btnStartDiagnostics.text = "Повторить диагностику"
                     isRunning = false
                 }
 
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                log("\nОшибка в процессе диагностики: ${e.message}")
+                log("\nОшибка в процессе диагностики: ${e.javaClass.simpleName}: ${e.message}")
                 withContext(Dispatchers.Main) {
                     tvStatus.text = "Ошибка при выполнении теста"
                     progressBar.visibility = View.GONE
@@ -310,14 +459,13 @@ class DpiDiagnosticsActivity : BaseActivity() {
                     isRunning = false
                 }
             } finally {
-                prefs.edit(commit = true) { putString("byedpi_cmd_args", originalCmd) }
+                restoreCmd()
             }
         }
     }
 
-    // Пороги подобраны под реальную мобильную сеть: на Билайне 4G/5G нормальная
-    // скорость YouTube-потока — десятки Мбит/с, поэтому всё, что ниже ~5 Мбит/с,
-    // — это ТСПУ-троттлинг (задушенное видео 360p/480p), а не «медленный канал».
+    // Пороги под мобильную сеть: нормальная скорость YouTube-потока на 4G/5G — десятки Мбит/с,
+    // всё ниже ~5 Мбит/с означает удушение (360p/480p), а не «медленный канал».
     private fun getQualityBadge(speedMbps: Double): String {
         return when {
             speedMbps >= 25.0 -> "4K / 1440p Ultra HD 🚀"
@@ -329,144 +477,180 @@ class DpiDiagnosticsActivity : BaseActivity() {
         }
     }
 
-    // Замер РЕАЛЬНОЙ пропускной способности потока через локальный SOCKS-прокси ByeDPI.
-    // Используем крупные файлы на Google/CDN-хостах, подверженных ТСПУ-shaping:
-    // окно замера — до 6 МБ или 5 с, чтобы поймать УСТАНОВИВШУЮСЯ (задушенную) скорость,
-    // а не короткий начальный всплеск, который маскирует троттлинг.
-    private suspend fun measureSpeedBenchmark(proxyIp: String, proxyPort: Int): Pair<Double, Long> = withContext(Dispatchers.IO) {
-        val testUrls = listOf(
-            "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
-            "https://speed.cloudflare.com/__down?bytes=6000000",
-            "https://i.ytimg.com/vi/dQw4w9WgXcQ/maxresdefault.jpg"
-        )
-
-        val maxBytes = 6L * 1024 * 1024   // 6 МБ бюджет приёма
-        val maxTimeMs = 5000L             // либо 5 секунд окна
-        var totalBytes = 0L
-        var latency = 0L
-        val startOverall = System.currentTimeMillis()
-        var measured = false
-
-        for (urlStr in testUrls) {
-            if (measured && totalBytes >= 1024 * 1024) break
+    /** Актуальный крупный статический файл на SNI www.youtube.com (base.js плеера, ~2–3 МБ). */
+    private fun resolveYoutubeStaticUrl(proxy: Proxy): String? {
+        var conn: HttpURLConnection? = null
+        return try {
+            conn = URL("https://www.youtube.com/iframe_api").openConnection(proxy) as HttpURLConnection
+            conn.connectTimeout = 5000
+            conn.readTimeout = 5000
+            val text = conn.inputStream.bufferedReader().use { it.readText() }
+            val m = Regex("""s\\?/player\\?/([A-Za-z0-9_-]{6,})\\?/""").find(text) ?: return null
+            "https://www.youtube.com/s/player/${m.groupValues[1]}/player_ias.vflset/en_US/base.js"
+        } catch (_: Exception) {
+            null
+        } finally {
             try {
-                val proxy = Proxy(Proxy.Type.SOCKS, InetSocketAddress(proxyIp, proxyPort))
-                val url = URL(urlStr)
-                val conn = url.openConnection(proxy) as HttpURLConnection
-                conn.connectTimeout = 4000
-                conn.readTimeout = (maxTimeMs + 1000).toInt()
-                conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) ByeByeDPI-Benchmark/1.0")
-                conn.setRequestProperty("Accept-Encoding", "identity")
-
-                val connStart = System.currentTimeMillis()
-                val code = conn.responseCode
-                val connLat = System.currentTimeMillis() - connStart
-                if (latency == 0L || connLat < latency) latency = connLat
-
-                if (code in 200..299 || code == 301 || code == 302) {
-                    val stream: InputStream = conn.inputStream
-                    val buffer = ByteArray(16384)
-                    var read: Int
-                    while (stream.read(buffer).also { read = it } != -1) {
-                        totalBytes += read
-                        measured = true
-                        val elapsed = System.currentTimeMillis() - startOverall
-                        if (elapsed >= maxTimeMs || totalBytes >= maxBytes) break
-                    }
-                    stream.close()
-                }
-                conn.disconnect()
+                conn?.disconnect()
             } catch (_: Exception) {
-                // Переходим к следующему зеркалу при ошибке
             }
-            if (System.currentTimeMillis() - startOverall >= maxTimeMs) break
         }
-
-        val elapsedSec = (System.currentTimeMillis() - startOverall) / 1000.0
-        val mbps = if (elapsedSec > 0.2 && totalBytes > 8 * 1024) {
-            (totalBytes * 8.0) / (elapsedSec * 1_000_000.0)
-        } else 0.0
-
-        Pair(mbps, latency)
     }
 
-    // Синтез лучшей стратегии. На Билайне ТСПУ ДУШИТ пропускную способность почти
-    // независимо от стратегии (замеры: 0.1–0.5 Мбит/с по всем векторам), поэтому
-    // главный критерий — ДОСТУПНОСТЬ соединения, а среди равных по доступности
-    // выбираем максимальную измеренную скорость. Если ничего не прошло — честно
-    // сообщаем о полной блокировке (без фейковых «35 Мбит/с»).
-    private fun synthesizeBestStrategy(probes: List<Probe>) {
-        val validProbes = probes.filter { it.success > 0 && it.command.isNotBlank() }
+    /**
+     * Замер пропускной способности через SOCKS ByeDPI: каждый URL отдельно, своё окно
+     * (5 с или 6 МБ), скорость считается от первого байта тела — без connect/TLS и без
+     * упавших попыток. Временной ряд показывает обрыв на N КБ или удушение.
+     */
+    private suspend fun measureSpeedBenchmark(proxy: Proxy): List<SpeedSample> = withContext(Dispatchers.IO) {
+        val ytUrl = resolveYoutubeStaticUrl(proxy) ?: "https://www.youtube.com/"
+        val samples = listOf(
+            SpeedSample("yt", "YouTube (SNI youtube.com)", ytUrl),
+            SpeedSample("google", "Google (storage.googleapis.com)", "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4"),
+            SpeedSample("cf", "Cloudflare (контроль канала)", "https://speed.cloudflare.com/__down?bytes=8000000")
+        )
+        for (s in samples) {
+            ensureActive()
+            measureOne(s, proxy)
+        }
+        samples
+    }
 
-        if (validProbes.isNotEmpty()) {
-            val bestProbe = validProbes.maxWithOrNull(
-                compareBy(
-                    { it.success.toDouble() / it.total.toDouble() }, // доступность — ведущий фактор
-                    { it.speedMbps }                                  // затем пропускная способность
-                )
-            )!!
+    private fun measureOne(s: SpeedSample, proxy: Proxy, windowMs: Long = 5000, maxBytes: Long = 6L * 1024 * 1024) {
+        var conn: HttpURLConnection? = null
+        val t0 = System.nanoTime()
+        fun since(t: Long) = (System.nanoTime() - t) / 1_000_000L
+        try {
+            conn = URL(s.url).openConnection(proxy) as HttpURLConnection
+            conn.connectTimeout = 5000
+            conn.readTimeout = 5000
+            conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) HiAgainYTie-Benchmark/2.0")
+            conn.setRequestProperty("Accept-Encoding", "identity")
+            s.httpCode = conn.responseCode
+            s.ttfbMs = since(t0)
+            if (s.httpCode !in 200..299) {
+                s.error = "HTTP ${s.httpCode}"
+                return
+            }
+            val stream = conn.inputStream
+            val buffer = ByteArray(16384)
+            val marks = longArrayOf(500, 1000, 2000, 4000)
+            var markIdx = 0
+            var tFirst = 0L
+            while (true) {
+                val read = stream.read(buffer)
+                if (read == -1) break
+                if (tFirst == 0L) tFirst = System.nanoTime()
+                s.bytes += read
+                val el = since(tFirst)
+                while (markIdx < marks.size && el >= marks[markIdx]) {
+                    s.timeline.add("${marks[markIdx] / 1000.0}с:${s.bytes / 1024}К")
+                    markIdx++
+                }
+                if (el >= windowMs || s.bytes >= maxBytes) break
+            }
+            try {
+                stream.close()
+            } catch (_: Exception) {
+            }
+            s.bodyMs = if (tFirst > 0) since(tFirst) else 0
+            s.mbps = if (s.bodyMs >= 100 && s.bytes > 16 * 1024) {
+                (s.bytes * 8.0) / (s.bodyMs / 1000.0) / 1_000_000.0
+            } else 0.0
+        } catch (e: Exception) {
+            val cls = SiteCheckUtils.classifyError(e, s.httpCode > 0)
+            s.error = "${SiteCheckUtils.describeError(cls)} (${e.javaClass.simpleName})"
+        } finally {
+            try {
+                conn?.disconnect()
+            } catch (_: Exception) {
+            }
+        }
+    }
 
-            synthesizedStrategy = bestProbe.command
-            bestSpeedMbps = bestProbe.speedMbps
-            bestQualityRating = getQualityBadge(bestSpeedMbps)
+    /**
+     * Выбор: доступность ЗАБЛОКИРОВАННЫХ хостов -> без вреда канарейкам -> скорость YouTube-SNI ->
+     * TTFB. Если ничего не открыло заблокированные хосты — честно сообщаем.
+     */
+    private fun synthesizeBestStrategy(probes: List<Probe>, measured: List<Probe>) {
+        val valid = probes.filter {
+            it.command.isNotBlank() && it.tag != "direct" && it.tag != "direct_ctrl" &&
+                it.blockedOk > 0 && it.canaryRate >= 0.75
+        }
+        if (valid.isEmpty()) {
+            synthesizedStrategy = "-o1+s -d3+s -a1"
+            bestSpeedMbps = 0.0
+            bestQualityRating = "Нет рабочей стратегии среди проб — запустите «Подбор стратегий»"
+            log("Ни одна проба не открыла заблокированные хосты без вреда. Предложен эталон из прошлых тестов.")
             return
         }
-
-        // Резервный профиль, если ни одна проба не прошла (честная оценка)
-        synthesizedStrategy = "-Qr -o1 -d3+s -r-5+se -a1"
-        bestSpeedMbps = 0.0
-        bestQualityRating = "Нет рабочей стратегии — полная блокировка ТСПУ"
+        val maxRate = valid.maxOf { it.blockedRate }
+        // «Равные» по доступности (в пределах одного запроса) сравниваем по скорости, затем по задержке
+        val tolerance = 1.0 / (valid.maxOf { it.blockedTotal }.coerceAtLeast(1))
+        val top = valid.filter { it.blockedRate >= maxRate - tolerance - 1e-9 }
+        val best = top.maxWithOrNull(
+            compareBy<Probe> { if (it in measured) (if (it.ytSpeed > 0) it.ytSpeed else it.bestGoogleSpeed) else -1.0 }
+                .thenBy { it.blockedRate }
+                .thenByDescending { if (it.avgTtfbMs > 0) it.avgTtfbMs else Long.MAX_VALUE }
+        )!!
+        synthesizedStrategy = best.command
+        bestSpeedMbps = if (best.ytSpeed > 0) best.ytSpeed else best.bestGoogleSpeed
+        bestQualityRating = getQualityBadge(bestSpeedMbps)
+        log(
+            "Лучшая: ${best.name} — заблок. ${best.blockedOk}/${best.blockedTotal}, канарейки " +
+                "${best.canaryOk}/${best.canaryTotal}, TTFB ${best.avgTtfbMs} мс"
+        )
+        if (top.size > 1) log("Равные по доступности: " + top.joinToString("; ") { it.command })
     }
 
-    private fun testDns(): List<DnsTestResult> {
-        val list = mutableListOf(
-            DnsTestResult("Google DoH", "https://dns.google/resolve?name=youtube.com&type=A", "8.8.8.8"),
-            DnsTestResult("Cloudflare DoH", "https://cloudflare-dns.com/dns-query?name=youtube.com&type=A", "1.1.1.1"),
-            DnsTestResult("AdGuard DoH", "https://dns.adguard-dns.com/resolve?name=youtube.com&type=A", "94.140.14.14"),
-            DnsTestResult("Quad9 DoH", "https://dns.quad9.net:5053/dns-query?name=youtube.com&type=A", "9.9.9.9")
+    private suspend fun testDns() {
+        val providers = listOf(
+            DnsProvider("Google", "https://dns.google/dns-query", "8.8.8.8"),
+            DnsProvider("Cloudflare", "https://cloudflare-dns.com/dns-query", "1.1.1.1"),
+            DnsProvider("AdGuard", "https://dns.adguard-dns.com/dns-query", "94.140.14.14"),
+            DnsProvider("Quad9", "https://dns.quad9.net/dns-query", "9.9.9.9")
         )
+        val names = listOf("youtube.com", "www.youtube.com", "redirector.googlevideo.com")
 
-        try {
-            val startSys = System.currentTimeMillis()
-            val addrs = InetAddress.getAllByName("youtube.com")
-            val latSys = System.currentTimeMillis() - startSys
-            log("• Системный DNS (UDP 53): OK (${latSys} мс, IP: ${addrs.firstOrNull()?.hostAddress})")
-        } catch (e: Exception) {
-            log("• Системный DNS (UDP 53): ОШИБКА (${e.message})")
-        }
-
-        for (item in list) {
-            try {
-                var conn: HttpURLConnection? = null
-                val time = measureTimeMillis {
-                    val url = URL(item.endpoint)
-                    conn = url.openConnection() as HttpURLConnection
-                    conn?.connectTimeout = 3000
-                    conn?.readTimeout = 3000
-                    conn?.setRequestProperty("Accept", "application/dns-json")
-                    val code = conn?.responseCode ?: 0
-                    if (code in 200..299) {
-                        item.isWorking = true
-                    }
-                }
-                item.latencyMs = time
-                conn?.disconnect()
-
-                if (item.isWorking) {
-                    log("• ${item.name}: РАБОТАЕТ (${time} мс)")
-                } else {
-                    log("• ${item.name}: БЛОКИРУЕТСЯ (код ответа)")
-                }
-            } catch (e: Exception) {
-                log("• ${item.name}: БЛОКИРУЕТСЯ (${e.message})")
+        val sysIps = HashMap<String, List<String>>()
+        for (n in names) {
+            val r = DnsUtils.resolve(n, 4000)
+            sysIps[n] = r.ips
+            if (r.isOk) {
+                val bogon = r.ips.filter { DnsUtils.isBogon(it) }
+                log(
+                    "• Системный DNS $n: ${r.ips.take(3).joinToString(", ")} (${r.ms} мс)" +
+                        (if (bogon.isNotEmpty()) " ⚠️ ПОДМЕНА: служебный адрес ${bogon.joinToString()}" else "")
+                )
+            } else {
+                log("• Системный DNS $n: ОШИБКА (${r.error}, ${r.ms} мс)")
             }
         }
-        return list
+
+        var bestUdp: Pair<DnsProvider, Long>? = null
+        for (p in providers) {
+            val doh = DnsUtils.dohQuery(p.dohEndpoint, "youtube.com", 4000)
+            val udp = DnsUtils.udpQuery(p.ip, "youtube.com", 2500)
+            val dohStr = if (doh.ok) "DoH ✓ ${doh.ms} мс (${doh.ips.take(2).joinToString()})" else "DoH ✗ ${doh.error}"
+            val udpStr = if (udp.ok) "UDP53 ✓ ${udp.ms} мс" else "UDP53 ✗ ${udp.error}"
+            log("• ${p.name} (${p.ip}): $dohStr · $udpStr")
+            if (udp.ok && (bestUdp == null || udp.ms < bestUdp.second)) bestUdp = p to udp.ms
+        }
+
+        recommendedDnsIp = bestUdp?.first?.ip
+        log(
+            if (bestUdp != null) "-> Для режима VPN (настройка «DNS», UDP 53): ${bestUdp.first.name} ${bestUdp.first.ip}, ${bestUdp.second} мс"
+            else "-> Ни один публичный DNS не ответил по UDP 53 — настройку DNS лучше не менять"
+        )
+        log(
+            "   Примечание: в режиме Прокси настройка DNS не используется; блокировка YouTube идёт по SNI, " +
+                "и смена DNS её не снимает, если системный DNS не подменяет адреса."
+        )
     }
 
     private suspend fun waitForStatus(needed: AppStatus): Boolean {
         val start = System.currentTimeMillis()
-        while (System.currentTimeMillis() - start < 3500) {
+        while (System.currentTimeMillis() - start < 4000) {
             if (appStatus.first == needed) {
                 delay(200)
                 return true
@@ -483,7 +667,7 @@ class DpiDiagnosticsActivity : BaseActivity() {
         diagnosticJob = null
 
         lifecycleScope.launch(Dispatchers.IO) {
-            prefs.edit(commit = true) { putString("byedpi_cmd_args", originalCmd) }
+            restoreCmd()
             if (appStatus.first == AppStatus.Running) {
                 ServiceManager.stop(this@DpiDiagnosticsActivity)
             }
@@ -502,8 +686,11 @@ class DpiDiagnosticsActivity : BaseActivity() {
             prefs.edit(commit = true) {
                 putBoolean("byedpi_enable_cmd_settings", true)
                 putString("byedpi_cmd_args", synthesizedStrategy)
-                putString("dns_ip", recommendedDnsIp)
+                recommendedDnsIp?.let { putString("dns_ip", it) }
             }
+            // Чтобы finally/stop не вернули старую команду поверх применённой
+            originalCmd = synthesizedStrategy
+            originalCmdEnable = true
             cmdHistoryUtils.addCommand(synthesizedStrategy)
 
             val mode = prefs.mode()
@@ -519,17 +706,46 @@ class DpiDiagnosticsActivity : BaseActivity() {
             }
 
             withContext(Dispatchers.Main) {
-                Toast.makeText(this@DpiDiagnosticsActivity, "✨ Стратегия успешно применена и запущена!", Toast.LENGTH_LONG).show()
+                Toast.makeText(this@DpiDiagnosticsActivity, "✨ Стратегия применена", Toast.LENGTH_LONG).show()
             }
         }
     }
 
+    private fun reportText(): String = synchronized(this) { fullReportBuilder.toString() }
+
     private fun copyReportToClipboard() {
-        val text = fullReportBuilder.toString()
+        val text = reportText()
         if (text.isBlank()) return
         val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
         val clip = ClipData.newPlainText("dpi_diagnostic_report", text)
         clipboard.setPrimaryClip(clip)
         Toast.makeText(this, "Отчёт скопирован в буфер обмена!", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun shareReport() {
+        val text = reportText()
+        if (text.isBlank()) {
+            Toast.makeText(this, "Сначала запустите диагностику", Toast.LENGTH_SHORT).show()
+            return
+        }
+        lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                val stamp = TestReportUtils.fileStamp()
+                val files = TestReportUtils.writeReportFiles(
+                    this@DpiDiagnosticsActivity,
+                    listOf(
+                        "dpi_diagnostics_$stamp.txt" to text,
+                        "logcat_$stamp.txt" to TestReportUtils.collectLogcat()
+                    )
+                )
+                withContext(Dispatchers.Main) {
+                    TestReportUtils.shareFiles(this@DpiDiagnosticsActivity, files, "HiAgainYTie: анализ ТСПУ $stamp")
+                }
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(this@DpiDiagnosticsActivity, "Ошибка экспорта: ${e.message}", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
     }
 }

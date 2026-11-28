@@ -25,6 +25,7 @@ class ProxyTestSettingsFragment : PreferenceFragmentCompat() {
         setEditTestPreferenceListenerInt("byedpi_proxytest_requests", 1, 20)
         setEditTestPreferenceListenerInt("byedpi_proxytest_timeout", 1, 15)
         setEditTestPreferenceListenerInt("byedpi_proxytest_limit", 1, 50)
+        setEditTestPreferenceListenerInt("byedpi_proxytest_final_top", 0, 20)
 
         setEditTestPreferenceListenerDomain("byedpi_proxytest_sni")
 

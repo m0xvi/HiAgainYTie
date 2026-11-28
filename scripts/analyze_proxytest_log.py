@@ -56,11 +56,22 @@ def _clean(text: str) -> str:
                 .replace("&lt;", "<").replace("\r", ""))
 
 
+HEADER_CLASS_RE = re.compile(r"^#\s*hosts\s+(dead|canary|blocked)\s+\(\d+\):\s*(.*)$")
+HEADER_CLASSES: dict[str, set[str]] = {}
+
+
 def parse_log(path: str):
+    """Строки, начинающиеся с «#» (формат v2 приложения 1.8+), содержат метаданные.
+    Из них берутся классы хостов, определённые базовым прогоном на устройстве."""
     text = _clean(open(path, encoding="utf-8").read())
     out = []
+    for raw in text.split("\n"):
+        hm = HEADER_CLASS_RE.match(raw.strip())
+        if hm:
+            hosts = {h.strip() for h in hm.group(2).split(",") if h.strip()}
+            HEADER_CLASSES.setdefault(hm.group(1), set()).update(hosts)
     for block in text.split(SEP):
-        lines = [l.strip() for l in block.strip().split("\n") if l.strip()]
+        lines = [l.strip() for l in block.strip().split("\n") if l.strip() and not l.strip().startswith("#")]
         if not lines or "ЗАПУСК" in lines[0]:
             continue
         cmd = lines[0]
@@ -182,7 +193,8 @@ def lint(cmd: str) -> list[str]:
         if has_fake and any(v not in ("1", "1+s") for v in fake_vals):
             ttls = [v for o, v in g if o in ("-t", "--ttl")]
             ttl = int(ttls[-1]) if ttls and ttls[-1].isdigit() else 8
-            if ttl >= 8:
+            has_md5 = any(o in ("-S", "--md5sig") for o in opts)
+            if ttl >= 8 and not has_md5:
                 warn.append(tag + f"фейк с TTL={ttl}{' (по умолчанию)' if not ttls else ''}: "
                                   "в логах такие фейки ломают даже незаблокированные хосты")
             if len(ttls) > 1:
@@ -193,6 +205,9 @@ def lint(cmd: str) -> list[str]:
                               "ломает даже незаблокированные хосты")
         if any(o in ("-m", "--tlsminor") for o in opts):
             warn.append(tag + "-m (tlsminor): в логах часто роняет незаблокированные хосты")
+        if (gi == 0 and kinds == ["split"] and ":" not in effective[0][1]
+                and not any(o in ("-r", "--tlsrec") for o in opts)):
+            warn.append("единственный сплит без -r/-o/-d: в логах не даёт эффекта")
     if len(groups) > 1:
         warn.append(f"{len(groups) - 1} авто-групп(ы) (-A): при 1 запросе на хост и «тихом» дропе ТСПУ "
                     "(без RST) триггеры t/r/s/c могут не сработать; оценивать ≥3 запросами или с -T")
@@ -229,6 +244,12 @@ def main():
         return 1
 
     dead, canary, blocked, ok, seen = classify_hosts(runs)
+    if HEADER_CLASSES.get("canary") or HEADER_CLASSES.get("blocked"):
+        # классы из базового прогона на устройстве точнее эвристики по итогам
+        dead = HEADER_CLASSES.get("dead", set()) | dead
+        canary = HEADER_CLASSES.get("canary", set()) - dead
+        blocked = set(seen) - dead - canary
+        print("Классы хостов взяты из базового прогона (заголовок лога v2)")
     print(f"Прогонов стратегий: {len(runs)} из {len(args.logs)} файл(ов)")
     print(f"\n== Хосты ==\n dead ({len(dead)}): " + ", ".join(sorted(dead)))
     if args.resolve:

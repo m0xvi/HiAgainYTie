@@ -7,7 +7,9 @@ import android.view.ViewGroup
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import io.github.romanvht.byedpi.R
+import io.github.romanvht.byedpi.data.HostInfo
 import io.github.romanvht.byedpi.data.SiteResult
+import io.github.romanvht.byedpi.utility.SiteCheckUtils
 
 class SiteResultAdapter : RecyclerView.Adapter<SiteResultAdapter.SiteViewHolder>() {
 
@@ -16,6 +18,7 @@ class SiteResultAdapter : RecyclerView.Adapter<SiteResultAdapter.SiteViewHolder>
     class SiteViewHolder(view: View) : RecyclerView.ViewHolder(view) {
         val siteTextView: TextView = view.findViewById(R.id.siteTextView)
         val resultTextView: TextView = view.findViewById(R.id.siteResultTextView)
+        val detailTextView: TextView = view.findViewById(R.id.siteDetailTextView)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): SiteViewHolder {
@@ -26,8 +29,27 @@ class SiteResultAdapter : RecyclerView.Adapter<SiteResultAdapter.SiteViewHolder>
     @SuppressLint("SetTextI18n")
     override fun onBindViewHolder(holder: SiteViewHolder, position: Int) {
         val site = sites[position]
-        holder.siteTextView.text = site.site
-        holder.resultTextView.text = "${site.successCount}/${site.totalCount}"
+        val badge = when (site.hostClass) {
+            HostInfo.CLASS_CANARY -> "🐤 "
+            HostInfo.CLASS_BLOCKED -> "🔒 "
+            HostInfo.CLASS_DEAD -> "💀 "
+            else -> ""
+        }
+        holder.siteTextView.text = badge + site.site
+        holder.resultTextView.text = if (site.avgTtfbMs > 0) {
+            "${site.successCount}/${site.totalCount} · ${site.avgTtfbMs} мс"
+        } else {
+            "${site.successCount}/${site.totalCount}"
+        }
+
+        val errors = site.errors
+        if (!errors.isNullOrEmpty()) {
+            holder.detailTextView.visibility = View.VISIBLE
+            holder.detailTextView.text = errors.entries.sortedByDescending { it.value }
+                .joinToString(", ") { "${SiteCheckUtils.describeError(it.key)} ×${it.value}" }
+        } else {
+            holder.detailTextView.visibility = View.GONE
+        }
     }
 
     override fun getItemCount(): Int {

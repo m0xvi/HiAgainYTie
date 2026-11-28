@@ -1,0 +1,178 @@
+package io.github.romanvht.byedpi.utility
+
+import android.content.Context
+import android.util.Log
+import io.github.romanvht.byedpi.data.AppStatus
+import io.github.romanvht.byedpi.data.Mode
+import io.github.romanvht.byedpi.services.ServiceManager
+import io.github.romanvht.byedpi.services.appStatus
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import java.net.HttpURLConnection
+import java.net.InetSocketAddress
+import java.net.Proxy
+import java.net.URL
+
+/**
+ * Определение «своего» узла YouTube (googlevideo) через redirector report_mapping.
+ * YouTube назначает узел по IP клиента; именно его и нужно тестировать в первую очередь.
+ */
+object YoutubeNodeUtils {
+    private const val TAG = "YoutubeNode"
+    const val MAPPING_URL = "https://redirector.googlevideo.com/report_mapping?di=no"
+    const val LIST_ID = "my_youtube_node"
+    const val LIST_NAME = "Мой узел YouTube"
+
+    data class NodeInfo(
+        val raw: String?,
+        val nodes: List<String>,
+        val hosts: List<String>,
+        val via: String,
+        val error: String?
+    ) {
+        val isOk: Boolean get() = nodes.isNotEmpty()
+
+        fun describe(): String = buildString {
+            appendLine("Источник: $MAPPING_URL (через: $via)")
+            if (raw != null) {
+                appendLine("Ответ redirector:")
+                raw.lines().filter { it.isNotBlank() }.take(6).forEach { appendLine("  $it") }
+            }
+            if (error != null) appendLine("Ошибка: $error")
+            if (nodes.isNotEmpty()) appendLine("Узел(ы): ${nodes.joinToString(", ")}")
+            if (hosts.isNotEmpty()) {
+                appendLine("Хосты узла (резолвятся):")
+                hosts.forEach { appendLine("  $it") }
+            } else if (nodes.isNotEmpty()) {
+                appendLine("Хосты rrN---<узел>.googlevideo.com не резолвятся (узел другого формата)")
+            }
+        }
+    }
+
+    private val ARROW_RE = Regex("=>\\s*([a-z0-9][a-z0-9-]+)")
+    private val SN_RE = Regex("\\b(sn-[a-z0-9-]+)")
+
+    fun parseNodes(raw: String): List<String> {
+        val nodes = LinkedHashSet<String>()
+        ARROW_RE.findAll(raw).forEach { nodes.add(it.groupValues[1]) }
+        if (nodes.isEmpty()) SN_RE.findAll(raw).forEach { nodes.add(it.groupValues[1]) }
+        return nodes.toList()
+    }
+
+    private fun fetch(proxy: Proxy?, timeoutMs: Int): Pair<String?, String?> {
+        var conn: HttpURLConnection? = null
+        return try {
+            val url = URL(MAPPING_URL)
+            conn = (if (proxy != null) url.openConnection(proxy) else url.openConnection()) as HttpURLConnection
+            conn.connectTimeout = timeoutMs
+            conn.readTimeout = timeoutMs
+            conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) HiAgainYTie")
+            val code = conn.responseCode
+            val text = (if (code in 200..299) conn.inputStream else conn.errorStream)
+                ?.bufferedReader()?.use { it.readText().take(4000) }
+            if (code in 200..299 && !text.isNullOrBlank()) text to null
+            else text to "HTTP $code"
+        } catch (e: Exception) {
+            null to "${e.javaClass.simpleName}: ${e.message}"
+        } finally {
+            try {
+                conn?.disconnect()
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    /** Запросить report_mapping через [proxy] (null — напрямую) и разобрать узел. */
+    suspend fun fetchInfo(proxy: Proxy?, via: String, timeoutMs: Int = 7000): NodeInfo = withContext(Dispatchers.IO) {
+        val (raw, err) = fetch(proxy, timeoutMs)
+        if (raw != null && err == null) {
+            val nodes = parseNodes(raw)
+            NodeInfo(raw, nodes, resolveNodeHosts(nodes), via, if (nodes.isEmpty()) "узел не найден в ответе" else null)
+        } else {
+            NodeInfo(raw, emptyList(), emptyList(), via, err ?: "пустой ответ")
+        }
+    }
+
+    /** Хосты rr1…rr4---<узел>.googlevideo.com, которые реально резолвятся. */
+    suspend fun resolveNodeHosts(nodes: List<String>): List<String> = coroutineScope {
+        val candidates = nodes.filter { it.startsWith("sn-") }
+            .flatMap { node -> (1..4).map { "rr$it---$node.googlevideo.com" } }
+        candidates.map { host ->
+            async { if (DnsUtils.resolve(host, 4000).isOk) host else null }
+        }.awaitAll().filterNotNull()
+    }
+
+    private suspend fun waitFor(status: AppStatus, timeoutMs: Long = 4000): Boolean {
+        val start = System.currentTimeMillis()
+        while (System.currentTimeMillis() - start < timeoutMs) {
+            if (appStatus.first == status) return true
+            delay(100)
+        }
+        return false
+    }
+
+    /**
+     * Узнать свой узел. Порядок: через уже запущенный сервис (прокси-порт byedpi слушает и
+     * в режиме VPN) -> напрямую -> временно запустить прокси с текущей стратегией.
+     */
+    suspend fun detect(context: Context): NodeInfo = withContext(Dispatchers.IO) {
+        val prefs = context.getPreferences()
+        val (ip, portStr) = prefs.getProxyIpAndPort()
+        val port = portStr.toIntOrNull() ?: 1080
+        val socks = Proxy(Proxy.Type.SOCKS, InetSocketAddress(ip, port))
+        val errors = mutableListOf<String>()
+
+        suspend fun finish(raw: String?, via: String): NodeInfo {
+            val nodes = parseNodes(raw ?: "")
+            val hosts = resolveNodeHosts(nodes)
+            Log.i(TAG, "Mapping via $via: nodes=$nodes hosts=$hosts")
+            return NodeInfo(raw, nodes, hosts, via, if (nodes.isEmpty()) "узел не найден в ответе" else null)
+        }
+
+        if (appStatus.first == AppStatus.Running) {
+            val (raw, err) = fetch(socks, 7000)
+            if (raw != null && err == null) return@withContext finish(raw, "запущенный сервис ByeDPI")
+            errors.add("через сервис: $err")
+        }
+
+        val (rawDirect, errDirect) = fetch(null, 6000)
+        if (rawDirect != null && errDirect == null) return@withContext finish(rawDirect, "напрямую")
+        errors.add("напрямую: $errDirect")
+
+        if (appStatus.first != AppStatus.Running) {
+            try {
+                ServiceManager.start(context, Mode.Proxy)
+                if (waitFor(AppStatus.Running)) {
+                    delay(500)
+                    val (raw, err) = fetch(socks, 7000)
+                    if (raw != null && err == null) return@withContext finish(raw, "прокси с текущей стратегией")
+                    errors.add("через прокси с текущей стратегией: $err")
+                } else {
+                    errors.add("не удалось запустить прокси")
+                }
+            } finally {
+                if (appStatus.first == AppStatus.Running) {
+                    ServiceManager.stop(context)
+                    waitFor(AppStatus.Halted)
+                }
+            }
+        }
+
+        NodeInfo(null, emptyList(), emptyList(), "—", errors.joinToString("; "))
+    }
+
+    /** Добавить/обновить активный список «Мой узел YouTube» для «Подбора стратегий». */
+    fun addToTestLists(context: Context, info: NodeInfo): Boolean {
+        val hosts = info.hosts.ifEmpty {
+            info.nodes.filter { it.startsWith("sn-") }.map { "rr1---$it.googlevideo.com" }
+        }
+        if (hosts.isEmpty()) return false
+        val domains = (hosts + "redirector.googlevideo.com").distinct()
+        DomainListUtils.upsertActiveList(context, LIST_ID, LIST_NAME, domains)
+        return true
+    }
+}
