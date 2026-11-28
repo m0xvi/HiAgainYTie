@@ -215,6 +215,10 @@ class DpiDiagnosticsActivity : BaseActivity() {
     }
 
     private fun startDiagnostics() {
+        if (!ProxyLock.tryAcquire(LOCK_OWNER)) {
+            Toast.makeText(this, "Прокси занят: ${ProxyLock.holder()}. Дождитесь окончания", Toast.LENGTH_LONG).show()
+            return
+        }
         isRunning = true
         originalCmd = prefs.getCmdArgs()
         originalCmdEnable = prefs.getCmdEnable()
@@ -261,7 +265,12 @@ class DpiDiagnosticsActivity : BaseActivity() {
                     "https://i.ytimg.com",
                     "https://yt3.ggpht.com",
                     "https://rutracker.org",
-                    "https://discord.com"
+                    "https://discord.com",
+                    // Канарейки (обычно открываются без обхода): без них «вред» стратегии не виден.
+                    // gosuslugi.ru — чувствительна к OOB (RST в тестах 1.8.0/1.8.1)
+                    "https://ya.ru",
+                    "https://vk.com",
+                    "https://www.gosuslugi.ru"
                 )
 
                 // Фейк-пробы с -t5: с TTL 8 по умолчанию фейки ломали даже незаблокированные хосты.
@@ -314,7 +323,11 @@ class DpiDiagnosticsActivity : BaseActivity() {
 
                     if (probe.tag == "direct") {
                         canaryHosts = details.filter { it.successCount > 0 }.map { it.site }.toSet()
-                        log("  База: без обхода открываются ${canaryHosts.size}/${targetHosts.size} хостов (канарейки)")
+                        log(
+                            "  База: без обхода открываются ${canaryHosts.size}/${targetHosts.size} хостов" +
+                                (if (canaryHosts.isEmpty()) " — канареек нет, вред стратегий не оценить (проверьте сеть)"
+                                else " — это канарейки: " + canaryHosts.joinToString(", ") { URL(it).host })
+                        )
                     }
 
                     probe.success = details.sumOf { it.successCount }
@@ -343,7 +356,7 @@ class DpiDiagnosticsActivity : BaseActivity() {
                     val harm = probe.canaryTotal > 0 && probe.canaryRate < 0.75
                     log(
                         "  Итог: $percent% · заблок. ${probe.blockedOk}/${probe.blockedTotal} · " +
-                            "канарейки ${probe.canaryOk}/${probe.canaryTotal}" +
+                            (if (probe.canaryTotal > 0) "канарейки ${probe.canaryOk}/${probe.canaryTotal}" else "канарейки —") +
                             (if (probe.avgTtfbMs > 0) " · TTFB ${probe.avgTtfbMs} мс" else "") +
                             (if (harm && probe.tag != "direct" && probe.tag != "direct_ctrl") " · ⚠️ ВРЕД: роняет канарейки" else "")
                     )
@@ -418,6 +431,34 @@ class DpiDiagnosticsActivity : BaseActivity() {
                 nodeInfo = info
                 log(info.describe().trimEnd())
                 if (info.isOk) {
+                    // Сам узел (видеопоток) блокируется иначе, чем youtube.com: в тестах 1.8.0
+                    // rr1---sn-8ph2xajvh-5xge открывали только OOB-стратегии. Проверяем его отдельно.
+                    val nodeHost = info.hosts.firstOrNull()
+                        ?: info.nodes.firstNotNullOfOrNull { GooglevideoNodeCodec.host(it) }
+                    if (nodeHost != null && isActive) {
+                        log("Проверка узла $nodeHost (2 запроса):")
+                        val cmds = (listOf(synthesizedStrategy) +
+                            probes.filter { it.blockedOk > 0 }.sortedByDescending { it.blockedOk }.map { it.command })
+                            .filter { it.isNotBlank() }.distinct().take(4)
+                        for (cmd in cmds) {
+                            if (!isActive) break
+                            if (!startProxyWith(cmd)) continue
+                            val d = siteChecker.checkSitesDetailed(
+                                sites = listOf("https://$nodeHost"),
+                                requestsCount = 2,
+                                requestTimeout = 5,
+                                concurrentRequests = 2
+                            ).firstOrNull()
+                            val res = when {
+                                d == null -> "нет данных"
+                                d.successCount > 0 -> "✓ ${d.successCount}/${d.totalCount} · ${d.avgTtfbMs} мс"
+                                else -> "✗ 0/${d.totalCount} · " +
+                                    d.errors.entries.joinToString(", ") { "${SiteCheckUtils.describeError(it.key)} ×${it.value}" }
+                            }
+                            log("  $res  ←  $cmd")
+                        }
+                        stopProxy()
+                    }
                     log("→ Нажмите «Узел → в тест», чтобы проверять именно свой узел в «Подборе стратегий».")
                 }
 
@@ -462,6 +503,7 @@ class DpiDiagnosticsActivity : BaseActivity() {
                 }
             } finally {
                 restoreCmd()
+                ProxyLock.release(LOCK_OWNER)
                 TestReportUtils.LogcatRecorder.stop()
             }
         }
@@ -757,5 +799,6 @@ class DpiDiagnosticsActivity : BaseActivity() {
 
     companion object {
         private const val LOGCAT_FILE = "logcat_diag_live.txt"
+        private const val LOCK_OWNER = "Анализ ТСПУ"
     }
 }

@@ -175,7 +175,7 @@ object TestReportUtils {
                 val p = Runtime.getRuntime().exec(
                     arrayOf(
                         "logcat", "-v", "time", "-T", "1",
-                        "proxy:D", "SiteChecker:I", "TestRun:I", "Diagnostics:I", "*:S"
+                        "proxy:D", "ProxyArgs:I", "SiteChecker:I", "TestRun:I", "Diagnostics:I", "YoutubeNode:I", "*:S"
                     )
                 )
                 process = p

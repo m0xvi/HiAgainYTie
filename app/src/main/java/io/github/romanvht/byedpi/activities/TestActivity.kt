@@ -34,6 +34,7 @@ import io.github.romanvht.byedpi.utility.SiteCheckUtils
 import io.github.romanvht.byedpi.utility.StrategyLinter
 import io.github.romanvht.byedpi.utility.TestReportUtils
 import io.github.romanvht.byedpi.utility.YoutubeNodeUtils
+import io.github.romanvht.byedpi.utility.ProxyLock
 import io.github.romanvht.byedpi.utility.getCmdEnable
 import io.github.romanvht.byedpi.utility.getIntStringNotNull
 import io.github.romanvht.byedpi.utility.getLongStringNotNull
@@ -65,6 +66,7 @@ class TestActivity : BaseActivity() {
 
     private var savedCmd: String = ""
     private var testJob: Job? = null
+    private var nodeJob: Job? = null
     private val strategies = mutableListOf<StrategyResult>()
     private val gson = Gson()
 
@@ -82,7 +84,9 @@ class TestActivity : BaseActivity() {
         /** окружение на момент старта теста (после остановки VPN-сервиса) */
         var environment: Map<String, Any?>? = null,
         /** заблокированные хосты, не открывшиеся ни одной стратегией (исключены из знаменателя) */
-        var unreachable: List<String> = emptyList()
+        var unreachable: List<String> = emptyList(),
+        /** предупреждения о корректности прогона (подмена настроек, сеть, «ничего не открылось») */
+        var warnings: List<String> = emptyList()
     )
 
     private var meta = TestMeta()
@@ -159,6 +163,7 @@ class TestActivity : BaseActivity() {
             if (isTesting) {
                 // Прошлый тест упал посреди прогона: возвращаем пользовательские настройки
                 restoreSavedSettings()
+                ProxyLock.release(LOCK_OWNER)
                 progressTextView.text = getString(R.string.test_proxy_error)
                 disclaimerTextView.text = getString(R.string.test_crash)
                 disclaimerTextView.visibility = View.VISIBLE
@@ -292,6 +297,27 @@ class TestActivity : BaseActivity() {
         prefs.edit(commit = true) { putString("byedpi_cmd_args", cmd) }
     }
 
+    /** Записать стратегию И включить командный режим (каждый прогон, а не только на старте). */
+    private fun applyTestCmd(cmd: String) {
+        prefs.edit(commit = true) {
+            putString("byedpi_cmd_args", cmd)
+            putBoolean("byedpi_enable_cmd_settings", true)
+        }
+    }
+
+    /** Прокси запустится именно с [cmd]: командный режим включён и строка совпадает. */
+    private fun cmdApplied(cmd: String): Boolean =
+        prefs.getCmdEnable() && prefs.getCmdArgs() == cmd
+
+    private suspend fun failIntegrity(reason: String) {
+        Log.e(RUN_TAG, "=== INTEGRITY: $reason")
+        meta.warnings = meta.warnings + "⛔ Тест прерван: $reason. Результаты недействительны — повторите тест"
+        withContext(Dispatchers.Main) {
+            Toast.makeText(this@TestActivity, "Тест прерван: настройки прокси подменены", Toast.LENGTH_LONG).show()
+        }
+        stopTesting()
+    }
+
     private suspend fun setProgress(text: String) {
         withContext(Dispatchers.Main) { progressTextView.text = text }
     }
@@ -369,6 +395,14 @@ class TestActivity : BaseActivity() {
             Toast.makeText(this, "Список стратегий пуст", Toast.LENGTH_LONG).show()
             return
         }
+        if (nodeJob?.isActive == true) {
+            Toast.makeText(this, "Дождитесь окончания определения узла YouTube", Toast.LENGTH_LONG).show()
+            return
+        }
+        if (!ProxyLock.tryAcquire(LOCK_OWNER)) {
+            Toast.makeText(this, "Прокси занят: ${ProxyLock.holder()}. Дождитесь окончания", Toast.LENGTH_LONG).show()
+            return
+        }
 
         val baselineEnabled = prefs.getBoolean("byedpi_proxytest_baseline", true)
         val shuffle = prefs.getBoolean("byedpi_proxytest_shuffle", true)
@@ -401,6 +435,7 @@ class TestActivity : BaseActivity() {
             baselineCanaryRate = 0.0
 
             meta = TestMeta(
+                warnings = emptyList(),
                 settings = linkedMapOf(
                     "requests" to requestsCount,
                     "timeout_s" to requestTimeout,
@@ -591,11 +626,14 @@ class TestActivity : BaseActivity() {
         delaySec: Int,
         warmupUrl: String?
     ): Boolean {
-        updateCmdArgs(strategy.command)
-
         if (isProxyRunning()) {
             ServiceManager.stop(this@TestActivity)
             waitForProxyStatus(AppStatus.Halted)
+        }
+        applyTestCmd(strategy.command)
+        if (!cmdApplied(strategy.command)) {
+            failIntegrity("не удалось записать стратегию в настройки перед прогоном: ${strategy.command}")
+            return false
         }
         ServiceManager.start(this@TestActivity, Mode.Proxy)
 
@@ -644,6 +682,16 @@ class TestActivity : BaseActivity() {
             }
         )
         strategy.durationMs = System.currentTimeMillis() - start
+
+        // Настройки могли подменить посреди прогона (в 1.8.1 — определение узла YouTube):
+        // тогда прокси работал не с этой стратегией, а результат недействителен
+        if (!cmdApplied(strategy.command)) {
+            failIntegrity(
+                "во время прогона «${strategy.command}» настройки изменились " +
+                    "(cmd_enabled=${prefs.getCmdEnable()}, cmd='${prefs.getCmdArgs()}')"
+            )
+            return false
+        }
 
         withContext(Dispatchers.Main) {
             computeStats(strategy)
@@ -767,22 +815,44 @@ class TestActivity : BaseActivity() {
         val runs = strategies.filter { it.isCompleted && it.kindOrDefault != StrategyResult.KIND_BASELINE }
         if (runs.size < 5) return
         val infos = hostInfos
-        val never = infos.values.filter { it.hostClass == HostInfo.CLASS_BLOCKED }.map { it.host }.filter { h ->
+
+        fun errorsOf(h: String): Map<String, Int> {
+            val errs = HashMap<String, Int>()
+            runs.forEach { r ->
+                r.siteResults.firstOrNull { it.site == h }?.errors?.forEach { (k, v) -> errs[k] = (errs[k] ?: 0) + v }
+            }
+            return errs
+        }
+
+        val blocked = infos.values.filter { it.hostClass == HostInfo.CLASS_BLOCKED }.map { it.host }
+        val never = blocked.filter { h ->
             runs.all { r -> r.siteResults.firstOrNull { it.site == h }?.successCount == 0 }
+        }
+        // «Недоступен» (вне знаменателя) — только если сервер ОТВЕЧАЕТ, но ответ не принят
+        // (сертификат, петля редиректов). Таймауты/RST — это DPI или сломанный прогон, а не
+        // «недоступность»: в 1.8.1 так «спрятали» youtube.com, youtubei и 12 узлов googlevideo.
+        val nonDpi = never.filter { h ->
+            val errs = errorsOf(h)
+            val total = errs.values.sum()
+            total > 0 && errs.filterKeys { it in SiteCheckUtils.NON_DPI_ERRORS }.values.sum() * 2 > total
         }
         val alreadyUnreachable = infos.values.filter { it.hostClass == HostInfo.CLASS_UNREACHABLE }.map { it.host }
         val all = alreadyUnreachable + never
         if (all.isEmpty()) return
         meta.unreachable = all.map { h ->
-            val errs = HashMap<String, Int>()
-            runs.forEach { r ->
-                r.siteResults.firstOrNull { it.site == h }?.errors?.forEach { (k, v) -> errs[k] = (errs[k] ?: 0) + v }
-            }
-            val top = errs.entries.sortedByDescending { it.value }.take(2).joinToString(",") { "${it.key}:${it.value}" }
-            if (top.isEmpty()) h else "$h ($top)"
+            val top = errorsOf(h).entries.sortedByDescending { it.value }.take(2).joinToString(",") { "${it.key}:${it.value}" }
+            val tag = if (h in alreadyUnreachable || h in nonDpi) " [не DPI]" else ""
+            if (top.isEmpty()) "$h$tag" else "$h ($top)$tag"
         }
-        if (never.isEmpty()) return
-        never.forEach { infos[it]?.hostClass = HostInfo.CLASS_UNREACHABLE }
+        if (blocked.size >= 3 && never.size * 4 >= blocked.size * 3) {
+            meta.warnings = meta.warnings + (
+                "⚠️ Ни одна стратегия не открыла ${never.size} из ${blocked.size} заблокированных хостов. " +
+                    "Так бывает, если прокси работал не с тестируемыми стратегиями, сеть деградировала " +
+                    "или список стратегий не подходит. Сверьте logcat (строки ProxyArgs) и повторите тест"
+                )
+        }
+        if (nonDpi.isEmpty()) return
+        nonDpi.forEach { infos[it]?.hostClass = HostInfo.CLASS_UNREACHABLE }
         meta.hosts = infos.values.toList()
         strategies.filter { it.isCompleted }.forEach { computeStats(it) }
     }
@@ -824,8 +894,9 @@ class TestActivity : BaseActivity() {
             if (meta.duplicates.isNotEmpty()) append("\nДубликатов пропущено: ${meta.duplicates.size}")
             if (meta.skipped.isNotEmpty()) append("\nПропущено по линтеру: ${meta.skipped.size}")
             meta.drift?.let { append("\n").append(it) }
+            meta.warnings.forEach { append("\n").append(it) }
             if (meta.unreachable.isNotEmpty()) {
-                append("\nНе открылись ни разу (вне знаменателя): ").append(meta.unreachable.joinToString("; "))
+                append("\nНе открылись ни разу: ").append(meta.unreachable.joinToString("; "))
             }
         }
     }
@@ -847,6 +918,7 @@ class TestActivity : BaseActivity() {
         lifecycleScope.launch(Dispatchers.IO) {
             isTesting = false
             restoreSavedSettings()
+            ProxyLock.release(LOCK_OWNER)
             Log.i(RUN_TAG, "=== test stop")
 
             testJob?.cancel()
@@ -950,6 +1022,8 @@ class TestActivity : BaseActivity() {
             if (m.settings == null) m.settings = emptyMap()
             if (m.duplicates == null) m.duplicates = emptyList()
             if (m.skipped == null) m.skipped = emptyList()
+            if (m.unreachable == null) m.unreachable = emptyList()
+            if (m.warnings == null) m.warnings = emptyList()
             m
         } catch (_: Exception) {
             null
@@ -1016,6 +1090,7 @@ class TestActivity : BaseActivity() {
         if (meta.duplicates.isNotEmpty()) sb.appendLine("# duplicates skipped: " + meta.duplicates.joinToString(" | "))
         if (meta.skipped.isNotEmpty()) sb.appendLine("# lint skipped: " + meta.skipped.joinToString(" | "))
         meta.drift?.let { sb.appendLine("# drift: $it") }
+        meta.warnings.forEach { sb.appendLine("# warning: $it") }
         if (meta.unreachable.isNotEmpty()) sb.appendLine("# never opened: " + meta.unreachable.joinToString("; "))
         sb.appendLine("-------------")
 
@@ -1071,6 +1146,7 @@ class TestActivity : BaseActivity() {
             "baseline_canary_rate" to baselineCanaryRate,
             "drift" to meta.drift,
             "never_opened" to meta.unreachable,
+            "warnings" to meta.warnings,
             "environment_at_share" to try {
                 TestReportUtils.environment(this)
             } catch (_: Exception) {
@@ -1206,8 +1282,9 @@ class TestActivity : BaseActivity() {
     }
 
     private fun findYoutubeNode() {
+        if (nodeJob?.isActive == true) return
         progressTextView.text = "Определяю узел YouTube (redirector report_mapping)…"
-        lifecycleScope.launch {
+        nodeJob = lifecycleScope.launch {
             val info = YoutubeNodeUtils.detect(this@TestActivity)
             progressTextView.text = if (info.isOk) "Узел YouTube: ${info.nodes.joinToString(", ")}"
             else "Узел YouTube не определён"
@@ -1240,6 +1317,7 @@ class TestActivity : BaseActivity() {
         const val NEXT_LIST_ASSET = "proxytest_next.list"
         private const val META_FILE = "proxy_test_meta.json"
         private const val KEY_SAVED_CMD = "proxytest_saved_cmd"
+        private const val LOCK_OWNER = "Подбор стратегий"
         private const val KEY_SAVED_CMD_ENABLE = "proxytest_saved_cmd_enable"
         private const val KEY_HAS_SAVED = "proxytest_has_saved"
         private const val KEY_DEFAULTS_V2 = "proxytest_defaults_v2"

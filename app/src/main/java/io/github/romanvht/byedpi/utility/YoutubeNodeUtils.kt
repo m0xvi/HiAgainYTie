@@ -26,6 +26,7 @@ object YoutubeNodeUtils {
     const val MAPPING_URL = "https://redirector.googlevideo.com/report_mapping?di=no"
     const val LIST_ID = "my_youtube_node"
     const val LIST_NAME = "Мой узел YouTube"
+    const val LOCK_OWNER = "определение узла YouTube"
 
     /** Стратегии, открывавшие redirector.googlevideo.com в тестах 1.8.0 (Билайн). */
     private val FALLBACK_STRATEGIES = listOf(
@@ -50,12 +51,17 @@ object YoutubeNodeUtils {
                 raw.lines().filter { it.isNotBlank() }.take(6).forEach { appendLine("  $it") }
             }
             if (error != null) appendLine("Ошибка: $error")
-            if (nodes.isNotEmpty()) appendLine("Узел(ы): ${nodes.joinToString(", ")}")
+            if (nodes.isNotEmpty()) {
+                appendLine("Узел(ы): " + nodes.joinToString(", ") { n ->
+                    val sn = GooglevideoNodeCodec.encode(n)
+                    if (sn != null && sn != n) "$n (= $sn)" else n
+                })
+            }
             if (hosts.isNotEmpty()) {
                 appendLine("Хосты узла (резолвятся):")
                 hosts.forEach { appendLine("  $it") }
             } else if (nodes.isNotEmpty()) {
-                appendLine("Хосты rrN---<узел>.googlevideo.com не резолвятся (узел другого формата)")
+                appendLine("Хосты rrN---<узел>.googlevideo.com не резолвятся через DNS — в тест будет добавлен rr1")
             }
         }
     }
@@ -106,7 +112,8 @@ object YoutubeNodeUtils {
 
     /** Хосты rr1…rr4---<узел>.googlevideo.com, которые реально резолвятся. */
     suspend fun resolveNodeHosts(nodes: List<String>): List<String> = coroutineScope {
-        val candidates = nodes.filter { it.startsWith("sn-") }
+        // report_mapping отдаёт имя вида vimpelcom-kgd2 — переводим в sn-8ph2xajvh-3bql
+        val candidates = nodes.mapNotNull { GooglevideoNodeCodec.encode(it) }.distinct()
             .flatMap { node -> (1..4).map { "rr$it---$node.googlevideo.com" } }
         candidates.map { host ->
             async { if (DnsUtils.resolve(host, 4000).isOk) host else null }
@@ -150,11 +157,16 @@ object YoutubeNodeUtils {
         if (rawDirect != null && errDirect == null) return@withContext finish(rawDirect, "напрямую")
         errors.add("напрямую: $errDirect")
 
-        if (appStatus.first != AppStatus.Running) {
+        if (appStatus.first != AppStatus.Running && !ProxyLock.tryAcquire(LOCK_OWNER)) {
+            errors.add("прокси занят: ${ProxyLock.holder()}")
+        } else if (appStatus.first != AppStatus.Running) {
             // Текущая стратегия может не открывать redirector (тест 1.8.0: таймаут) — пробуем
             // её, а затем проверенные стратегии; настройки восстанавливаем в finally.
             val savedArgs = prefs.getString("byedpi_cmd_args", null)
-            val savedEnable = prefs.getBoolean("byedpi_enable_cmd_settings", false)
+            // По умолчанию командный режим ВКЛЮЧЁН (getCmdEnable); в 1.8.1 здесь было false —
+            // при отсутствии ключа узел-поиск выключал командную строку
+            val hadEnable = prefs.contains("byedpi_enable_cmd_settings")
+            val savedEnable = prefs.getCmdEnable()
             val candidates = listOf<String?>(null) + FALLBACK_STRATEGIES
             try {
                 for (cmd in candidates) {
@@ -185,8 +197,12 @@ object YoutubeNodeUtils {
                 }
                 prefs.edit()
                     .putString("byedpi_cmd_args", savedArgs)
-                    .putBoolean("byedpi_enable_cmd_settings", savedEnable)
+                    .also { e ->
+                        if (hadEnable) e.putBoolean("byedpi_enable_cmd_settings", savedEnable)
+                        else e.remove("byedpi_enable_cmd_settings")
+                    }
                     .commit()
+                ProxyLock.release(LOCK_OWNER)
             }
         }
 
@@ -196,7 +212,7 @@ object YoutubeNodeUtils {
     /** Добавить/обновить активный список «Мой узел YouTube» для «Подбора стратегий». */
     fun addToTestLists(context: Context, info: NodeInfo): Boolean {
         val hosts = info.hosts.ifEmpty {
-            info.nodes.filter { it.startsWith("sn-") }.map { "rr1---$it.googlevideo.com" }
+            info.nodes.mapNotNull { GooglevideoNodeCodec.host(it) }
         }
         if (hosts.isEmpty()) return false
         val domains = (hosts + "redirector.googlevideo.com").distinct()

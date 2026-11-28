@@ -361,15 +361,78 @@ def report_json(path: str, show_matrix: bool = True) -> int:
     return 0
 
 
+
+def check_logcat(path):
+    """Целостность прогона по logcat: с какой командой реально работал прокси в каждом прогоне.
+
+    В 1.8.1 «Подбор стратегий» целиком прошёл в UI-режиме (-o1): все 22 прогона —
+    «starting proxy with 12 args» и DESYNC_OOB pos=0-1, при разных тестируемых командах.
+    """
+    run_re = re.compile(r"=== run #(\d+) \[(\w+)\] (.*)$")
+    args_re = re.compile(r"ProxyArgs.*mode=(\w+) args=(.*)$")
+    nargs_re = re.compile(r"starting proxy with (\d+) args")
+    desync_re = re.compile(r"m: (DESYNC_[A-Z]+)")
+    runs = []
+    pending_args, pending_mode, pending_n = None, None, None
+    cur = None
+    with open(path, encoding="utf-8", errors="replace") as f:
+        for line in f:
+            m = nargs_re.search(line)
+            if m:
+                pending_n = int(m.group(1))
+                continue
+            m = args_re.search(line)
+            if m:
+                pending_mode, pending_args = m.group(1), m.group(2).strip()
+                continue
+            m = run_re.search(line)
+            if m:
+                cur = {"n": int(m.group(1)), "kind": m.group(2), "cmd": m.group(3).strip(),
+                       "mode": pending_mode, "args": pending_args, "nargs": pending_n, "desync": collections.Counter()}
+                runs.append(cur)
+                pending_args = pending_mode = pending_n = None
+                continue
+            if cur is not None:
+                m = desync_re.search(line)
+                if m:
+                    cur["desync"][m.group(1)] += 1
+    print(f"\n=== Целостность прогона по logcat: {path}")
+    if not runs:
+        print("  строк «=== run #» не найдено")
+        return
+    bad = []
+    for r in runs:
+        tag = ""
+        if r["mode"] == "ui":
+            tag = "⛔ UI-режим, а не тестируемая команда"
+        elif r["args"] is not None and not r["args"].endswith(r["cmd"]):
+            tag = "⛔ аргументы не совпадают с командой"
+        if tag:
+            bad.append(r["n"])
+        d = ",".join(f"{k[7:]}:{v}" for k, v in r["desync"].most_common(3)) or "—"
+        print(f"  #{r['n']:>2} [{r['kind']}] {r['cmd'][:60]:<60} nargs={r['nargs']} desync={d} {tag}")
+    sigs = {(r["nargs"], tuple(sorted(r["desync"]))) for r in runs}
+    cmds = {r["cmd"] for r in runs}
+    if len(cmds) > 2 and len(sigs) == 1:
+        print("  ⛔ У ВСЕХ прогонов одинаковое число аргументов и одинаковые методы десинхронизации —"
+              " прокси, скорее всего, работал с одной и той же командой. Результаты недействительны.")
+    elif bad:
+        print(f"  ⛔ Подменённые прогоны: {bad}")
+    else:
+        print("  ✓ команды прокси различаются от прогона к прогону")
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("logs", nargs="+")
+    ap.add_argument("logs", nargs="*")
     ap.add_argument("--csv")
     ap.add_argument("--resolve", action="store_true", help="проверить DNS для dead-хостов")
     ap.add_argument("--lint-only", action="store_true")
     ap.add_argument("--no-matrix", action="store_true")
+    ap.add_argument("--logcat", action="append", default=[], help="logcat прогона: проверить, с какой командой работал прокси")
     args = ap.parse_args()
 
+    for p in args.logcat:
+        check_logcat(p)
     jsons = [p for p in args.logs if p.endswith(".json")]
     for p in jsons:
         report_json(p, show_matrix=not args.no_matrix)
