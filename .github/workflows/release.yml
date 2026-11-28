@@ -36,28 +36,18 @@ jobs:
 
       - name: Install Android SDK (cmdline-tools, platform, NDK r27, CMake)
         run: |
-          set -x
-          set -o pipefail
+          set -ex
           {
             mkdir -p "$ANDROID_HOME/cmdline-tools"
-            echo "ANDROID_HOME=$ANDROID_HOME"
-            echo "JAVA_HOME=$JAVA_HOME"
-            echo "PATH=$PATH"
-            echo "--- which curl unzip sdkmanager ---"
-            which curl unzip || true
-            echo "--- fetching repository2-3.xml ---"
-            curl -fsSL --max-time 60 -o /tmp/repo.xml https://dl.google.com/android/repository/repository2-3.xml
-            echo "repo.xml size: $(wc -c < /tmp/repo.xml 2>/dev/null)"
-            CMDLINE_URL=$(grep -oP 'https://dl.google.com/android/repository/commandline-tools-linux-[0-9]+_latest.zip' /tmp/repo.xml | head -1)
-            echo "Extracted CMDLINE_URL=$CMDLINE_URL"
-            [ -z "$CMDLINE_URL" ] && CMDLINE_URL="https://dl.google.com/android/repository/commandline-tools-linux-11076708_latest.zip"
-            echo "Using CMDLINE_URL=$CMDLINE_URL"
+            # Стабильная версия command-line tools (всегда доступна в репозитории Google).
+            CMDLINE_URL="https://dl.google.com/android/repository/commandline-tools-linux-11076708_latest.zip"
+            echo "Downloading command-line tools: $CMDLINE_URL"
             curl -fsSL --max-time 300 -o /tmp/cmdtools.zip "$CMDLINE_URL"
-            echo "downloaded zip size: $(wc -c < /tmp/cmdtools.zip 2>/dev/null)"
+            echo "downloaded zip size: $(wc -c < /tmp/cmdtools.zip)"
+            test -s /tmp/cmdtools.zip || { echo "cmdtools.zip is empty — download failed"; exit 1; }
             unzip -q /tmp/cmdtools.zip -d "$ANDROID_HOME/cmdline-tools"
             mv "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
             export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
-            echo "sdkmanager version: $(sdkmanager --version 2>&1 | head -3)"
             yes | sdkmanager --licenses >/dev/null || true
             sdkmanager \
               "platform-tools" \
@@ -65,29 +55,23 @@ jobs:
               "build-tools;36.0.0" \
               "ndk;27.0.12077973" \
               "cmake;3.22.1"
-            echo "SDK installed. Contents of $ANDROID_HOME:"
-            ls -R "$ANDROID_HOME" | head -40
             echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
             echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
           } 2>&1 | tee /tmp/sdk_install.log
 
       - name: Make Gradlew executable
-        if: success()
         run: chmod +x gradlew
 
       - name: Build with Gradle
-        if: success()
         run: ./gradlew assembleDebug --no-daemon --stacktrace
 
       - name: Collect APKs
-        if: success()
         run: |
           mkdir -p apk-out
           cp app/build/outputs/apk/debug/*.apk apk-out/
           ls -lh apk-out
 
       - name: Create GitHub Release
-        if: success()
         uses: softprops/action-gh-release@v2
         with:
           name: ByeByeDPI-Mod ${{ github.ref_name }}
