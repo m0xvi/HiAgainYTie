@@ -4,6 +4,7 @@ import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
@@ -32,6 +33,7 @@ class SiteCheckUtils(
                 async {
                     semaphore.withPermit {
                         val successCount = checkSiteAccess(site, requestsCount, requestTimeout)
+                        coroutineContext.ensureActive()
                         if (fullLog) {
                             onSiteChecked?.invoke(site, successCount, requestsCount)
                         }

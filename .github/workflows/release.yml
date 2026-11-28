@@ -1,0 +1,65 @@
+name: Release
+
+# Создание релиза с готовыми APK при пуше тега вида v* (например v1.7.9-Mod).
+# Тег можно создать локально и запушить:  git tag v1.7.9-Mod && git push origin v1.7.9-Mod
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build & Publish Release APKs
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install NDK r27 and CMake 3.22.1
+        run: |
+          yes | sdkmanager --licenses || true
+          sdkmanager --install \
+            "ndk;27.0.12077973" \
+            "cmake;3.22.1" \
+            "platforms;android-36" \
+            "build-tools;36.0.0"
+
+      - name: Make Gradlew executable
+        run: chmod +x gradlew
+
+      - name: Build with Gradle
+        run: ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Collect APKs
+        run: |
+          mkdir -p apk-out
+          cp app/build/outputs/apk/debug/*.apk apk-out/
+          ls -lh apk-out
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: ByeByeDPI-Mod ${{ github.ref_name }}
+          tag_name: ${{ github.ref_name }}
+          files: apk-out/*.apk
+          generate_release_notes: true
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

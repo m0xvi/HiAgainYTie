@@ -17,10 +17,14 @@ android {
         minSdk = 21
         //noinspection OldTargetApi
         targetSdk = 34
-        versionCode = 1781
-        versionName = "1.7.8-Mod"
+        versionCode = 1782
+        versionName = "1.7.9-Mod"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // Зафиксированная версия NDK: нативный слой (byedpi/cmake + hev-socks5-tunnel/ndk-build)
+        // собирается под r27. Без фиксации Gradle может выбрать другую версию и упасть.
+        ndkVersion = "27.0.12077973"
 
         ndk {
             abiFilters.addAll(abis)
