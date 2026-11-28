@@ -4,7 +4,7 @@ name: Build APKs
 # Артефакты (universal + per-ABI) выкладываются на вкладку Actions каждого прогона.
 on:
   push:
-    branches: ["main", "master", "arena/e55ac7bb-hiagainytie"]
+    branches: ["main", "master", "arena/e55ac7bb-hiagainytie", "arena/fc2f53b7-hiagainytie"]
   pull_request:
   workflow_dispatch:
 
