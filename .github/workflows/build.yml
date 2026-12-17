@@ -1,0 +1,88 @@
+name: Build APKs
+
+# Активная сборка APK при каждом пуше в основные ветки и в пулл-реквестах.
+# Артефакты (universal + per-ABI) выкладываются на вкладку Actions каждого прогона.
+on:
+  push:
+    branches: ["main", "master", "arena/e55ac7bb-hiagainytie"]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  ANDROID_HOME: ${{ github.workspace }}/android-sdk
+  ANDROID_SDK_ROOT: ${{ github.workspace }}/android-sdk
+
+jobs:
+  build:
+    name: Build Debug APKs
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          # byedpi и hev-socks5-tunnel в этом репозитории ЗАВЕНДОРЕНЫ (обычные файлы,
+          # а не gitlink-сабмодули), поэтому сабмодули не инициализируем.
+          submodules: false
+          fetch-depth: 0
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - name: Install Android SDK (cmdline-tools, platform, NDK r27, CMake)
+        run: |
+          set -ex
+          {
+            mkdir -p "$ANDROID_HOME/cmdline-tools"
+            BASE="https://dl.google.com/android/repository"
+            curl -fsSL --max-time 60 -o /tmp/repo.xml "$BASE/repository2-3.xml"
+            # Имя файла в манифесте — commandlinetools-linux-<ver>_latest.zip (слитно, без дефиса).
+            # Берём самую свежую версию (максимальный номер).
+            REL=$(grep -oE 'commandlinetools-linux-[0-9]+_latest\.zip' /tmp/repo.xml \
+              | awk -F- '{print $3, $0}' | sort -n | awk 'END{print $2}')
+            [ -z "$REL" ] && REL="commandlinetools-linux-16111833_latest.zip"
+            [ -z "$REL" ] && REL="commandline-tools-linux-11076708_latest.zip"
+            CMDLINE_URL="$BASE/$REL"
+            echo "Downloading command-line tools: $CMDLINE_URL"
+            curl -fsSL --max-time 300 -o /tmp/cmdtools.zip "$CMDLINE_URL"
+            echo "downloaded zip size: $(wc -c < /tmp/cmdtools.zip)"
+            test -s /tmp/cmdtools.zip || { echo "cmdtools.zip is empty — download failed (404?)"; exit 1; }
+            unzip -q /tmp/cmdtools.zip -d "$ANDROID_HOME/cmdline-tools"
+            mv "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
+            export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+            yes | sdkmanager --licenses >/dev/null || true
+            sdkmanager \
+              "platform-tools" \
+              "platforms;android-36" \
+              "build-tools;36.0.0" \
+              "ndk;27.0.12077973" \
+              "cmake;3.22.1"
+            echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+            echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          } 2>&1 | tee /tmp/sdk_install.log
+
+      - name: Make Gradlew executable
+        run: chmod +x gradlew
+
+      - name: Build with Gradle
+        run: |
+          set -o pipefail
+          ./gradlew assembleDebug --no-daemon --stacktrace 2>&1 | tee /tmp/gradle.log
+
+      - name: Upload APK artifacts
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ByeByeDPI-Mod-APKs
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: warn
+
+      - name: Summarize build outputs
+        if: always()
+        run: |
+          echo "### Собранные APK" >> "$GITHUB_STEP_SUMMARY"
+          ls -lh app/build/outputs/apk/debug/*.apk 2>/dev/null | awk '{print "- "$9" ("$5")"}' >> "$GITHUB_STEP_SUMMARY" || echo "- (APK не собраны)" >> "$GITHUB_STEP_SUMMARY"
