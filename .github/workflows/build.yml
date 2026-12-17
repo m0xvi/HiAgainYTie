@@ -81,10 +81,13 @@ jobs:
       - name: Upload APK artifacts
         uses: actions/upload-artifact@v4
         if: always()
+        # квота хранилища артефактов не должна «ронять» успешную сборку (APK есть в релизах)
+        continue-on-error: true
         with:
           name: ByeByeDPI-Mod-APKs
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: warn
+          retention-days: 3
 
       - name: Summarize build outputs
         if: always()
