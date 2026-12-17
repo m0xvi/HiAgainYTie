@@ -2,6 +2,7 @@ package io.github.romanvht.byedpi.utility
 
 import android.util.Log
 import io.github.romanvht.byedpi.data.AttemptResult
+import io.github.romanvht.byedpi.data.StrategyScoring
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -20,7 +21,10 @@ import java.net.SocketException
 import java.net.SocketTimeoutException
 import java.net.URL
 import java.net.UnknownHostException
+import javax.net.ssl.HttpsURLConnection
+import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLException
+import javax.net.ssl.SSLSocketFactory
 import javax.net.ssl.SSLHandshakeException
 
 class SiteCheckUtils(
@@ -43,6 +47,10 @@ class SiteCheckUtils(
 
         val avgTotalMs: Long
             get() = if (attempts.isEmpty()) 0L else attempts.sumOf { it.totalMs } / attempts.size
+
+        /** Медиана полного времени успешных попыток (ByeByeDPI 1.8.3), 0 — успешных нет. */
+        val medianMs: Long
+            get() = StrategyScoring.median(attempts.filter { it.ok }.map { it.totalMs }) ?: 0L
 
         val errors: Map<String, Int>
             get() = attempts.filter { !it.ok && it.error != null }
@@ -82,10 +90,13 @@ class SiteCheckUtils(
     ): List<SiteCheckDetail> {
         val semaphore = Semaphore(concurrentRequests.coerceAtLeast(1))
         return withContext(Dispatchers.IO) {
+            // Свой TLS-контекст на каждую проверку (ByeByeDPI 1.8.3): кэш TLS-сессий не переносится
+            // между стратегиями, и каждая стратегия проходит полное рукопожатие с ClientHello/SNI
+            val ssl = newSslFactory()
             sites.map { site ->
                 async {
                     semaphore.withPermit {
-                        val detail = checkSiteAccess(site, requestsCount, requestTimeout)
+                        val detail = checkSiteAccess(site, requestsCount, requestTimeout, ssl)
                         coroutineContext.ensureActive()
                         onSiteChecked?.invoke(detail)
                         detail
@@ -103,17 +114,25 @@ class SiteCheckUtils(
         url: String = "https://www.gstatic.com/generate_204",
         timeoutSec: Long = 3
     ): Boolean = withContext(Dispatchers.IO) {
-        val a = attemptOnce(URL(url), proxy(), (timeoutSec * 1000).toInt(), 1)
+        val a = attemptOnce(URL(url), proxy(), (timeoutSec * 1000).toInt(), 1, newSslFactory())
         Log.i(TAG, "Warm-up $url: ok=${a.ok} err=${a.error} ${a.totalMs}ms")
         a.ok
     }
 
     private fun proxy(): Proxy = Proxy(Proxy.Type.SOCKS, InetSocketAddress(proxyIp, proxyPort))
 
+    private fun newSslFactory(): SSLSocketFactory? = try {
+        SSLContext.getInstance("TLS").apply { init(null, null, null) }.socketFactory
+    } catch (e: Exception) {
+        Log.w(TAG, "SSLContext init failed, using default: ${e.message}")
+        null
+    }
+
     private suspend fun checkSiteAccess(
         site: String,
         requestsCount: Int,
-        timeout: Long
+        timeout: Long,
+        ssl: SSLSocketFactory?
     ): SiteCheckDetail = withContext(Dispatchers.IO) {
         val formattedUrl = if (site.startsWith("http://") || site.startsWith("https://")) site
         else "https://$site"
@@ -134,13 +153,13 @@ class SiteCheckUtils(
         repeat(requestsCount) { attempt ->
             coroutineContext.ensureActive()
             Log.i(TAG, "Attempt ${attempt + 1}/$requestsCount for $site")
-            attempts.add(attemptOnce(url, proxy, (timeout * 1000).toInt(), attempt + 1))
+            attempts.add(attemptOnce(url, proxy, (timeout * 1000).toInt(), attempt + 1, ssl))
         }
 
         SiteCheckDetail(site, attempts.count { it.ok }, requestsCount, attempts)
     }
 
-    private fun attemptOnce(url: URL, proxy: Proxy, timeoutMs: Int, attempt: Int): AttemptResult {
+    private fun attemptOnce(url: URL, proxy: Proxy, timeoutMs: Int, attempt: Int, ssl: SSLSocketFactory?): AttemptResult {
         val ts = System.currentTimeMillis()
         val start = System.nanoTime()
         fun elapsed(): Long = (System.nanoTime() - start) / 1_000_000L
@@ -154,6 +173,7 @@ class SiteCheckUtils(
 
         try {
             connection = url.openConnection(proxy) as HttpURLConnection
+            if (ssl != null && connection is HttpsURLConnection) connection.sslSocketFactory = ssl
             connection.connectTimeout = timeoutMs
             connection.readTimeout = timeoutMs
             // Редиректы не следуем: любой HTTP-ответ = сервер достигнут через DPI.

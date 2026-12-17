@@ -1,5 +1,6 @@
 package io.github.romanvht.byedpi.activities
 
+import android.content.Context
 import android.content.Intent
 import android.net.VpnService
 import android.os.Bundle
@@ -106,10 +107,21 @@ class TestActivity : BaseActivity() {
 
     private val prefs by lazy { getPreferences() }
 
+    /** Стратегии из истории (ByeByeDPI 1.8.3: «Проверить» / «Проверить все»); null — обычный подбор. */
+    private val requestedCommands: List<String>? by lazy {
+        intent.getStringArrayListExtra(EXTRA_COMMANDS)?.map { it.trim() }?.filter { it.isNotEmpty() }?.distinct()
+    }
+    private val historyMode: Boolean get() = requestedCommands != null
+
+    /** Результаты проверки из истории хранятся отдельно и не затирают последний полный подбор. */
+    private val resultsFile: String get() = if (historyMode) "proxy_test_results_history.json" else "proxy_test_results.json"
+    private val metaFile: String get() = if (historyMode) "proxy_test_meta_history.json" else META_FILE
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_proxy_test)
         setupToolbar()
+        if (historyMode) setTitle(intent.getIntExtra(EXTRA_TITLE, R.string.title_test))
 
         val ip = prefs.getStringNotNull("byedpi_proxy_ip", "127.0.0.1")
         val port = prefs.getIntStringNotNull("byedpi_proxy_port", 1080)
@@ -150,7 +162,19 @@ class TestActivity : BaseActivity() {
                 baselineCanaryRate = previousMeta.baselineCanaryRate
             }
 
-            if (previousResults.isNotEmpty()) {
+            val requested = requestedCommands
+            val sameHistorySet = requested != null && previousResults
+                .filter { it.kindOrDefault == StrategyResult.KIND_STRATEGY }
+                .map { it.command }.toSet() == requested.toSet()
+            if (requested != null && !sameHistorySet) {
+                // Новый набор из истории: показываем стратегии, которые будут проверены
+                strategies.clear()
+                strategies.addAll(requested.map { lintedResult(it, StrategyResult.KIND_STRATEGY) })
+                strategyAdapter.updateStrategies(strategies)
+                progressTextView.text = "Стратегий из истории: ${requested.size}. Нажмите «${getString(R.string.test_start)}» " +
+                    "(сначала пройдёт базовая проверка без обхода)"
+                disclaimerTextView.visibility = View.GONE
+            } else if (previousResults.isNotEmpty()) {
                 progressTextView.text = meta.summary ?: getString(R.string.test_complete)
                 disclaimerTextView.visibility = View.GONE
 
@@ -188,7 +212,8 @@ class TestActivity : BaseActivity() {
                 if (isTesting) {
                     stopTesting()
                 } else {
-                    if (appStatus.first == AppStatus.Running) {
+                    // Из истории возвращаемся в настройки командной строки, а не на главный экран
+                    if (!historyMode && appStatus.first == AppStatus.Running) {
                         val intent = Intent(this@TestActivity, MainActivity::class.java)
                         intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
                         startActivity(intent)
@@ -406,9 +431,11 @@ class TestActivity : BaseActivity() {
 
         val baselineEnabled = prefs.getBoolean("byedpi_proxytest_baseline", true)
         val shuffle = prefs.getBoolean("byedpi_proxytest_shuffle", true)
-        val controls = prefs.getBoolean("byedpi_proxytest_controls", true)
+        // Проверка из истории: только выбранные стратегии (база без обхода остаётся — она нужна
+        // для классов хостов и вердиктов), без контрольных проб и финальной перепроверки
+        val controls = !historyMode && prefs.getBoolean("byedpi_proxytest_controls", true)
         val controlCmd = prefs.getStringNotNull("byedpi_proxytest_control_cmd", DEFAULT_CONTROL_CMD).trim()
-        val finalTop = prefs.getIntStringNotNull("byedpi_proxytest_final_top", 5).coerceIn(0, 20)
+        val finalTop = if (historyMode) 0 else prefs.getIntStringNotNull("byedpi_proxytest_final_top", 5).coerceIn(0, 20)
         val skipBroken = prefs.getBoolean("byedpi_proxytest_skip_broken", false)
 
         val delaySec = prefs.getIntStringNotNull("byedpi_proxytest_delay", 2)
@@ -668,6 +695,7 @@ class TestActivity : BaseActivity() {
                     hostClass = hostInfos[d.site]?.hostClass,
                     avgTtfbMs = d.avgTtfbMs,
                     avgTotalMs = d.avgTotalMs,
+                    medianMs = d.medianMs,
                     errors = d.errors.ifEmpty { null },
                     lastHttpCode = d.lastHttpCode,
                     attempts = d.attempts
@@ -767,6 +795,13 @@ class TestActivity : BaseActivity() {
         s.canaryHostsOk = cHok
         s.errorSummary = if (errs.isEmpty()) null else errs
         s.avgTtfbMs = if (ttfbN > 0) ttfbSum / ttfbN else 0
+        // Медиана по хостам от медиан их успешных попыток (как в ByeByeDPI 1.8.3); для результатов
+        // старых версий (без medianMs у хостов) — медиана по попыткам
+        val perSite = s.siteResults.map { sr ->
+            if (sr.medianMs > 0) sr.medianMs
+            else StrategyScoring.median(sr.attempts.orEmpty().filter { it.ok }.map { it.totalMs }) ?: 0L
+        }.filter { it > 0 }
+        s.medianMs = StrategyScoring.median(perSite) ?: 0L
         val (lo, hi) = TestReportUtils.wilson(bS, bT)
         s.ciLow = (lo * 100).roundToInt()
         s.ciHigh = (hi * 100).roundToInt()
@@ -983,7 +1018,7 @@ class TestActivity : BaseActivity() {
 
     private fun saveResults(results: List<StrategyResult>) {
         try {
-            val file = File(filesDir, "proxy_test_results.json")
+            val file = File(filesDir, resultsFile)
             val json = gson.toJson(results)
             file.writeText(json)
         } catch (_: Exception) {
@@ -991,7 +1026,7 @@ class TestActivity : BaseActivity() {
     }
 
     private fun loadResults(): List<StrategyResult> {
-        val file = File(filesDir, "proxy_test_results.json")
+        val file = File(filesDir, resultsFile)
         return if (file.exists()) {
             try {
                 val json = file.readText()
@@ -1007,13 +1042,13 @@ class TestActivity : BaseActivity() {
 
     private fun saveMeta(m: TestMeta) {
         try {
-            File(filesDir, META_FILE).writeText(gson.toJson(m))
+            File(filesDir, metaFile).writeText(gson.toJson(m))
         } catch (_: Exception) {
         }
     }
 
     private fun loadMeta(): TestMeta? {
-        val file = File(filesDir, META_FILE)
+        val file = File(filesDir, metaFile)
         if (!file.exists()) return null
         return try {
             val m = gson.fromJson(file.readText(), TestMeta::class.java) ?: return null
@@ -1044,6 +1079,7 @@ class TestActivity : BaseActivity() {
     }
 
     private fun loadCmds(): List<String> {
+        requestedCommands?.let { return it }
         val userCommands = prefs.getBoolean("byedpi_proxytest_usercommands", false)
 
         return if (userCommands) {
@@ -1106,6 +1142,7 @@ class TestActivity : BaseActivity() {
                     add("canary=${strategy.canarySuccess}/${strategy.canaryTotal} hosts=${strategy.canaryHostsOk}/${strategy.canaryHosts}")
                 }
                 if (strategy.avgTtfbMs > 0) add("ttfb=${strategy.avgTtfbMs}ms")
+                if (strategy.medianMs > 0) add("median=${strategy.medianMs}ms")
                 if (strategy.runOrder > 0) add("order=${strategy.runOrder}")
                 if (strategy.durationMs > 0) add("duration=${strategy.durationMs}ms")
                 strategy.warmupOk?.let { add("warmup=${if (it) "ok" else "fail"}") }
@@ -1122,6 +1159,7 @@ class TestActivity : BaseActivity() {
                 val extra = buildList {
                     site.hostClass?.let { add(it) }
                     if (site.avgTtfbMs > 0) add("ttfb=${site.avgTtfbMs}ms")
+                    if (site.medianMs > 0) add("median=${site.medianMs}ms")
                     if (site.lastHttpCode > 0) add("http=${site.lastHttpCode}")
                     site.errors?.let { e ->
                         if (e.isNotEmpty()) add(e.entries.joinToString(",") { "${it.key}:${it.value}" })
@@ -1311,6 +1349,15 @@ class TestActivity : BaseActivity() {
     }
 
     companion object {
+        private const val EXTRA_COMMANDS = "test_commands"
+        private const val EXTRA_TITLE = "test_title"
+
+        /** Окно теста для стратегий из истории командной строки (ByeByeDPI 1.8.3). */
+        fun historyIntent(context: Context, commands: List<String>, title: Int): Intent =
+            Intent(context, TestActivity::class.java)
+                .putStringArrayListExtra(EXTRA_COMMANDS, ArrayList(commands))
+                .putExtra(EXTRA_TITLE, title)
+
         /** -a1 = только UDP-фейки (QUIC); TCP идёт без десинхронизации, т.е. «без обхода» */
         const val BASELINE_CMD = "-a1"
         const val DEFAULT_CONTROL_CMD = "-o1 -r-5+se -a1"

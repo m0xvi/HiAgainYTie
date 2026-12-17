@@ -10,6 +10,7 @@ import io.github.romanvht.byedpi.R
 import io.github.romanvht.byedpi.data.HostInfo
 import io.github.romanvht.byedpi.data.SiteResult
 import io.github.romanvht.byedpi.utility.SiteCheckUtils
+import io.github.romanvht.byedpi.utility.formatTestResult
 
 class SiteResultAdapter : RecyclerView.Adapter<SiteResultAdapter.SiteViewHolder>() {
 
@@ -37,11 +38,9 @@ class SiteResultAdapter : RecyclerView.Adapter<SiteResultAdapter.SiteViewHolder>
             else -> ""
         }
         holder.siteTextView.text = badge + site.site
-        holder.resultTextView.text = if (site.avgTtfbMs > 0) {
-            "${site.successCount}/${site.totalCount} · ${site.avgTtfbMs} мс"
-        } else {
-            "${site.successCount}/${site.totalCount}"
-        }
+        holder.resultTextView.text = holder.itemView.context.formatTestResult(
+            site.successCount, site.totalCount, if (site.medianMs > 0) site.medianMs else site.avgTtfbMs
+        )
 
         val errors = site.errors
         if (!errors.isNullOrEmpty()) {

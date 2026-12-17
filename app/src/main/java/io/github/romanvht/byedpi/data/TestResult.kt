@@ -33,6 +33,11 @@ data class StrategyResult(
     var canaryHosts: Int = 0,
     /** средний TTFB (до заголовков ответа) по успешным запросам, мс */
     var avgTtfbMs: Long = 0,
+    /**
+     * Медиана времени ответа (полный ответ, мс): медиана по хостам от медиан их успешных попыток.
+     * Как в ByeByeDPI 1.8.3 — при равной доступности быстрее стратегия с меньшим временем ответа.
+     */
+    var medianMs: Long = 0,
     /** нижняя/верхняя граница 95% доверительного интервала Вилсона по blocked, % */
     var ciLow: Int = 0,
     var ciHigh: Int = 0,
@@ -80,6 +85,8 @@ data class SiteResult(
     var hostClass: String? = null,
     val avgTtfbMs: Long = 0,
     val avgTotalMs: Long = 0,
+    /** медиана полного времени успешных попыток, мс (0 — нет успешных) */
+    val medianMs: Long = 0,
     /** ошибки неуспешных попыток: timeout/rst/tls/dns/stall/partial/... -> количество */
     val errors: Map<String, Int>? = null,
     val lastHttpCode: Int = 0,
@@ -135,14 +142,32 @@ object StrategyScoring {
         else -> 2
     }
 
-    /** Порядок: завершённые -> вердикт -> доля по заблокированным -> по канарейкам -> TTFB -> сырой %. */
+    /** Время ответа для сортировки: медиана (1.8.3+), для старых результатов — средний TTFB. */
+    fun responseMs(s: StrategyResult): Long = when {
+        s.medianMs > 0 -> s.medianMs
+        s.avgTtfbMs > 0 -> s.avgTtfbMs
+        else -> Long.MAX_VALUE
+    }
+
+    /**
+     * Порядок: завершённые -> вердикт -> доля по заблокированным -> по канарейкам ->
+     * время ответа (медиана) -> сырой %. При равной доступности выше более быстрая стратегия.
+     */
     val comparator: Comparator<StrategyResult> =
         compareByDescending<StrategyResult> { it.isCompleted }
             .thenBy { verdictRank(it.verdict) }
             .thenByDescending { it.blockedRate }
             .thenByDescending { it.canaryRate }
-            .thenBy { if (it.avgTtfbMs > 0) it.avgTtfbMs else Long.MAX_VALUE }
+            .thenBy { responseMs(it) }
             .thenByDescending { it.successPercentage }
+
+    /** Медиана (для чётного числа — среднее двух центральных), null для пустого списка. */
+    fun median(values: List<Long>): Long? {
+        if (values.isEmpty()) return null
+        val sorted = values.sorted()
+        val mid = sorted.size / 2
+        return if (sorted.size % 2 == 1) sorted[mid] else (sorted[mid - 1] + sorted[mid]) / 2
+    }
 
     /**
      * Вердикт. [baseCanaryRate] — доля успехов канареек в базовом прогоне (они и без обхода
