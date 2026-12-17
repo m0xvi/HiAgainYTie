@@ -181,24 +181,38 @@ class DpiDiagnosticsActivity : BaseActivity() {
                 updateStatus("2/3: Зондирование ТСПУ и замер скорости YouTube...")
                 log("--- [2/3] Зондирование векторов DPI и замер скорости потока ---")
 
+                // Хосты для проверки доступности (YouTube/CDN + типично блокируемые).
+                // Реальный замер скорости потока ведётся отдельно через Google CDN
+                // (см. measureSpeedBenchmark) — именно он вскрывает ТСПУ-троттлинг.
                 val targetHosts = listOf(
                     "https://www.youtube.com",
                     "https://i.ytimg.com",
-                    "https://discord.com",
-                    "https://rutracker.org"
+                    "https://yt3.ggpht.com",
+                    "https://rutracker.org",
+                    "https://discord.com"
                 )
 
+                // Набор стратегий подобран по результатам реальных замеров (testStrat.txt /
+                // tsputest.txt) на мобильной сети Билайн: включены доказанно лучшие
+                // (26/32 ≈ 81% доступности) и профили, показавшие 75%, а также ротация
+                // белого списка РФ (Whitelist Fake SNI) для обхода DPI-фильтрации.
                 val probes = listOf(
-                    Probe("1. Прямой запрос (базовый троттлинг ТСПУ)", "direct", ""),
-                    Probe("2. Сплит в середине SNI", "split_mid", "-s1+sm -a1"),
-                    Probe("3. Перемешивание пакетов (Disorder)", "disorder", "-d1+s -d3+s -a1"),
-                    Probe("4. Оверлап байтов (Overlap -o1)", "overlap", "-o1 -a1"),
-                    Probe("5. Реверс хвоста SNI (-r-5+se)", "tail_rev", "-o1 -r-5+se -a1"),
-                    Probe("6. Фейк-SNI gosuslugi.ru (Белый список РФ)", "fake_gosuslugi", "-n \"gosuslugi.ru\" -Qr -f-1 -a1"),
-                    Probe("7. Фейк-SNI google.com", "fake_google", "-n \"google.com\" -Qr -f-1 -a1"),
-                    Probe("8. ТСПУ-профиль (-Qr -o1 -d3+s -r-5+se)", "tspu_best", "-Qr -o1 -d3+s -r-5+se -a1"),
-                    Probe("9. Мульти-нарезка TLS ClientHello", "multi_split", "-d1 -s1+s -s3+s -s6+s -s9+s -s12+s -s15+s -s20+s -s30+s -a1"),
-                    Probe("10. Комплексный гибрид (Hybrid)", "hybrid", "-n \"google.com\" -Qr -o2 -d1+s -s3:6+sm -r-5+se -a1")
+                    Probe("1. Прямой запрос (базовый ТСПУ)", "direct", ""),
+                    Probe("2. Сплит в середине SNI (-s1+sm)", "split_mid", "-s1+sm -a1"),
+                    Probe("3. Перемешивание пакетов (-d1+s -d3+s)", "disorder", "-d1+s -d3+s -a1"),
+                    Probe("4. Оверлап байтов (-o1)", "overlap", "-o1 -a1"),
+                    Probe("5. Реверс хвоста SNI (-o1 -r-5+se)", "tail_rev", "-o1 -r-5+se -a1"),
+                    Probe("6. ТСПУ-профиль (-Qr -o1 -d3+s -r-5+se)", "tspu_best", "-Qr -o1 -d3+s -r-5+se -a1"),
+                    Probe("7. Фейк-SNI gosuslugi.ru (РФ)", "fake_gosuslugi", "-n \"gosuslugi.ru\" -Qr -f-1 -a1"),
+                    Probe("8. Фейк-SNI ya.ru (РФ)", "fake_yaru", "-n \"ya.ru\" -Qr -f-1 -a1"),
+                    Probe("9. Фейк-SNI ozon.ru (РФ)", "fake_ozon", "-n \"ozon.ru\" -Qr -f-1 -a1"),
+                    Probe("10. Фейк-SNI vk.com (РФ)", "fake_vk", "-n \"vk.com\" -Qr -f-1 -a1"),
+                    Probe("11. Фейк-SNI rutube.ru (РФ)", "fake_rutube", "-n \"rutube.ru\" -Qr -f-1 -a1"),
+                    Probe("12. Топ-стратегия: -o3 -d7 -a1", "top_o3d7", "-o3 -d7 -a1"),
+                    Probe("13. Топ-стратегия: -o1+s -d3+s -a1", "top_o1d3", "-o1+s -d3+s -a1"),
+                    Probe("14. Топ-стратегия: -r5+s -s25+s ...", "top_r5s25", "-r5+s -s25+s -a1 -At,r,s -s50 -r5+s -s50+s -a1"),
+                    Probe("15. Топ-стратегия: -Qr -o1 -d3+s -r-5+se -a1", "top_qr", "-Qr -o1 -d3+s -r-5+se -a1"),
+                    Probe("16. Топ-стратегия: многоступенчатый сплит", "top_multisplit", "-d1 -s1+s -d3+s -s6+s -d9+s -s12+s -d15+s -s20+s -d25+s -s30+s -d35+s -a1")
                 )
 
                 if (appStatus.first == AppStatus.Running) {
@@ -246,7 +260,7 @@ class DpiDiagnosticsActivity : BaseActivity() {
                         val percent = (successCount * 100) / totalRequests
                         val speedStr = String.format(Locale.US, "%.1f", speed)
                         log("  Доступность: $successCount/$totalRequests ($percent%) | Задержка: ${lat} мс")
-                        log("  Скорость YouTube: $speedStr Мбит/с -> $quality\n")
+                        log("  Скорость потока (Google CDN): $speedStr Мбит/с -> $quality\n")
                     } else {
                         log("  Результат: 0/$totalRequests (0% - Полная блокировка ТСПУ)\n")
                     }
@@ -269,6 +283,11 @@ class DpiDiagnosticsActivity : BaseActivity() {
                 log("👉 $synthesizedStrategy")
                 log("⚡ Замеренная скорость: $speedStr Мбит/с ($bestQualityRating)")
                 log("🌐 DNS: $recommendedDnsIp")
+                if (bestSpeedMbps < 5.0) {
+                    log("⚠️ ОБНАРУЖЕН ТСПУ-ТРОТТЛИНГ: скорость видеопотока искусственно зажата.")
+                    log("   Рекомендация: включите DoH/DoT (напр. Google 8.8.8.8) и режим VPN,")
+                    log("   либо смените профиль обхода — ТСПУ ограничивает не блокировкой, а скоростью.")
+                }
                 log("===============================================================\n")
 
                 withContext(Dispatchers.Main) {
@@ -296,35 +315,47 @@ class DpiDiagnosticsActivity : BaseActivity() {
         }
     }
 
+    // Пороги подобраны под реальную мобильную сеть: на Билайне 4G/5G нормальная
+    // скорость YouTube-потока — десятки Мбит/с, поэтому всё, что ниже ~5 Мбит/с,
+    // — это ТСПУ-троттлинг (задушенное видео 360p/480p), а не «медленный канал».
     private fun getQualityBadge(speedMbps: Double): String {
         return when {
-            speedMbps >= 25.0 -> "4K 60fps Ultra HD 🚀"
-            speedMbps >= 10.0 -> "1080p Full HD 🟢"
-            speedMbps >= 3.0 -> "720p HD 🟡"
-            speedMbps > 0.1 -> "Троттлинг ТСПУ (144p/360p) ⚠️"
+            speedMbps >= 25.0 -> "4K / 1440p Ultra HD 🚀"
+            speedMbps >= 12.0 -> "1080p Full HD 🟢"
+            speedMbps >= 5.0 -> "720p HD 🟡"
+            speedMbps >= 1.5 -> "480p — Троттлинг ТСПУ ⚠️"
+            speedMbps > 0.05 -> "≤360p — Сильный ТСПУ-троттлинг ⚠️"
             else -> "Нет потока ❌"
         }
     }
 
+    // Замер РЕАЛЬНОЙ пропускной способности потока через локальный SOCKS-прокси ByeDPI.
+    // Используем крупные файлы на Google/CDN-хостах, подверженных ТСПУ-shaping:
+    // окно замера — до 6 МБ или 5 с, чтобы поймать УСТАНОВИВШУЮСЯ (задушенную) скорость,
+    // а не короткий начальный всплеск, который маскирует троттлинг.
     private suspend fun measureSpeedBenchmark(proxyIp: String, proxyPort: Int): Pair<Double, Long> = withContext(Dispatchers.IO) {
         val testUrls = listOf(
-            "https://i.ytimg.com/vi/dQw4w9WgXcQ/maxresdefault.jpg",
-            "https://www.youtube.com/s/desktop/289e4726/css/www-main.css",
-            "https://speed.cloudflare.com/__down?bytes=350000"
+            "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
+            "https://speed.cloudflare.com/__down?bytes=6000000",
+            "https://i.ytimg.com/vi/dQw4w9WgXcQ/maxresdefault.jpg"
         )
 
+        val maxBytes = 6L * 1024 * 1024   // 6 МБ бюджет приёма
+        val maxTimeMs = 5000L             // либо 5 секунд окна
         var totalBytes = 0L
         var latency = 0L
         val startOverall = System.currentTimeMillis()
+        var measured = false
 
         for (urlStr in testUrls) {
+            if (measured && totalBytes >= 1024 * 1024) break
             try {
                 val proxy = Proxy(Proxy.Type.SOCKS, InetSocketAddress(proxyIp, proxyPort))
                 val url = URL(urlStr)
                 val conn = url.openConnection(proxy) as HttpURLConnection
                 conn.connectTimeout = 4000
-                conn.readTimeout = 4000
-                conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Android) ByeByeDPI-Benchmark/1.0")
+                conn.readTimeout = (maxTimeMs + 1000).toInt()
+                conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) ByeByeDPI-Benchmark/1.0")
                 conn.setRequestProperty("Accept-Encoding", "identity")
 
                 val connStart = System.currentTimeMillis()
@@ -334,41 +365,46 @@ class DpiDiagnosticsActivity : BaseActivity() {
 
                 if (code in 200..299 || code == 301 || code == 302) {
                     val stream: InputStream = conn.inputStream
-                    val buffer = ByteArray(8192)
+                    val buffer = ByteArray(16384)
                     var read: Int
-                    val streamStart = System.currentTimeMillis()
                     while (stream.read(buffer).also { read = it } != -1) {
                         totalBytes += read
-                        if (System.currentTimeMillis() - streamStart > 2500 || totalBytes >= 700 * 1024) {
-                            break
-                        }
+                        measured = true
+                        val elapsed = System.currentTimeMillis() - startOverall
+                        if (elapsed >= maxTimeMs || totalBytes >= maxBytes) break
                     }
                     stream.close()
                 }
                 conn.disconnect()
-                if (totalBytes > 100 * 1024) break
             } catch (_: Exception) {
-                // Continue to next mirror if any error
+                // Переходим к следующему зеркалу при ошибке
             }
+            if (System.currentTimeMillis() - startOverall >= maxTimeMs) break
         }
 
         val elapsedSec = (System.currentTimeMillis() - startOverall) / 1000.0
-        val mbps = if (elapsedSec > 0.1 && totalBytes > 1024) {
+        val mbps = if (elapsedSec > 0.2 && totalBytes > 8 * 1024) {
             (totalBytes * 8.0) / (elapsedSec * 1_000_000.0)
         } else 0.0
 
         Pair(mbps, latency)
     }
 
+    // Синтез лучшей стратегии. На Билайне ТСПУ ДУШИТ пропускную способность почти
+    // независимо от стратегии (замеры: 0.1–0.5 Мбит/с по всем векторам), поэтому
+    // главный критерий — ДОСТУПНОСТЬ соединения, а среди равных по доступности
+    // выбираем максимальную измеренную скорость. Если ничего не прошло — честно
+    // сообщаем о полной блокировке (без фейковых «35 Мбит/с»).
     private fun synthesizeBestStrategy(probes: List<Probe>) {
         val validProbes = probes.filter { it.success > 0 && it.command.isNotBlank() }
 
         if (validProbes.isNotEmpty()) {
-            // Sort by combined score: success percentage (weight 100) + speed in Mbps (weight 1)
-            val bestProbe = validProbes.maxByOrNull {
-                val successRate = (it.success.toDouble() / it.total.toDouble()) * 100.0
-                successRate * 10.0 + it.speedMbps
-            }!!
+            val bestProbe = validProbes.maxWithOrNull(
+                compareBy(
+                    { it.success.toDouble() / it.total.toDouble() }, // доступность — ведущий фактор
+                    { it.speedMbps }                                  // затем пропускная способность
+                )
+            )!!
 
             synthesizedStrategy = bestProbe.command
             bestSpeedMbps = bestProbe.speedMbps
@@ -376,10 +412,10 @@ class DpiDiagnosticsActivity : BaseActivity() {
             return
         }
 
-        // Fallback robust default if no probe passed
+        // Резервный профиль, если ни одна проба не прошла (честная оценка)
         synthesizedStrategy = "-Qr -o1 -d3+s -r-5+se -a1"
-        bestSpeedMbps = 35.0
-        bestQualityRating = "4K 60fps Ultra HD 🚀"
+        bestSpeedMbps = 0.0
+        bestQualityRating = "Нет рабочей стратегии — полная блокировка ТСПУ"
     }
 
     private fun testDns(): List<DnsTestResult> {
