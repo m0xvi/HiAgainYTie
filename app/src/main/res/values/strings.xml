@@ -236,4 +236,22 @@
     <string name="file_picker_unavailable">На устройстве отсутствует системный выбор файлов. Для продолжения предоставьте приложению доступ к файлам.</string>
     <string name="grant_access">Предоставить доступ</string>
     <string name="storage_access_not_granted">Доступ к файлам не предоставлен</string>
+    <string name="update_button">Обновить</string>
+    <string name="update_title">Обновление</string>
+    <string name="update_checking">Проверяю последнюю версию на GitHub…</string>
+    <string name="update_latest">У вас последняя версия (%1$s)</string>
+    <string name="update_available">Доступна версия %1$s (у вас %2$s)</string>
+    <string name="update_install">Обновить</string>
+    <string name="update_later">Позже</string>
+    <string name="update_skip">Пропустить эту версию</string>
+    <string name="update_downloading">Загрузка…</string>
+    <string name="update_error">Не удалось обновиться:
+%1$s</string>
+    <string name="update_open_releases">Открыть релизы</string>
+    <string name="update_need_permission">Чтобы установить обновление, разрешите приложению установку неизвестных приложений, затем вернитесь — установка продолжится.</string>
+    <string name="update_grant">Разрешить</string>
+    <string name="update_check_title">Проверить обновления</string>
+    <string name="update_check_summary">Скачать и установить новую версию с GitHub</string>
+    <string name="update_auto_title">Проверять обновления при запуске</string>
+    <string name="update_auto_summary">Не чаще раза в сутки</string>
 </resources>

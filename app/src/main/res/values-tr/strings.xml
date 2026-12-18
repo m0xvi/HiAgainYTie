@@ -234,4 +234,22 @@
     <string name="file_picker_unavailable">Cihazda sistem dosya seçicisi yok. Devam etmek için uygulamaya dosya erişimi verin.</string>
     <string name="grant_access">Erişim ver</string>
     <string name="storage_access_not_granted">Dosya erişimi verilmedi</string>
+    <string name="update_button">Update</string>
+    <string name="update_title">Update</string>
+    <string name="update_checking">Checking the latest version on GitHub…</string>
+    <string name="update_latest">You have the latest version (%1$s)</string>
+    <string name="update_available">Version %1$s is available (you have %2$s)</string>
+    <string name="update_install">Update</string>
+    <string name="update_later">Later</string>
+    <string name="update_skip">Skip this version</string>
+    <string name="update_downloading">Downloading…</string>
+    <string name="update_error">Update failed:
+%1$s</string>
+    <string name="update_open_releases">Open releases</string>
+    <string name="update_need_permission">To install the update, allow this app to install unknown apps, then come back — installation will continue.</string>
+    <string name="update_grant">Allow</string>
+    <string name="update_check_title">Check for updates</string>
+    <string name="update_check_summary">Download and install a new version from GitHub</string>
+    <string name="update_auto_title">Check for updates on start</string>
+    <string name="update_auto_summary">At most once a day</string>
 </resources>

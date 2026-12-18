@@ -233,12 +233,16 @@ class MainActivity : BaseActivity() {
         }
 
         ShortcutUtils.update(this)
+
+        // Новая версия на GitHub — предложим обновиться (не чаще раза в сутки)
+        if (savedInstanceState == null) UpdateUi.autoCheck(this)
     }
 
     override fun onResume() {
         super.onResume()
         updateStatus()
         updateStrategyButton()
+        UpdateUi.resumePendingInstall(this)
     }
 
     override fun onDestroy() {
@@ -269,6 +273,11 @@ class MainActivity : BaseActivity() {
         return when (item.itemId) {
             R.id.action_dpi_analyzer -> {
                 startActivity(Intent(this, DpiDiagnosticsActivity::class.java))
+                true
+            }
+
+            R.id.action_update -> {
+                UpdateUi.checkNow(this)
                 true
             }
 

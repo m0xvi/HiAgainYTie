@@ -17,8 +17,8 @@ android {
         minSdk = 21
         //noinspection OldTargetApi
         targetSdk = 34
-        versionCode = 1830
-        versionName = "1.8.3-Mod"
+        versionCode = 1840
+        versionName = "1.8.4-Mod"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -31,6 +31,20 @@ android {
         }
     }
 
+    // Постоянная подпись: раньше каждый CI-раннер подписывал APK своим случайным debug-ключом,
+    // и новая версия не ставилась поверх старой («конфликт пакетов»). Теперь все сборки подписаны
+    // одним ключом — обновление из приложения (кнопка «Обновить») ставится поверх.
+    // Ключ можно переопределить переменными окружения (например, из секретов GitHub).
+    signingConfigs {
+        create("shared") {
+            storeFile = file(System.getenv("HIAGAIN_KEYSTORE") ?: "../signing/hiagainytie.p12")
+            storePassword = System.getenv("HIAGAIN_KEYSTORE_PASSWORD") ?: "hiagainytie"
+            keyAlias = System.getenv("HIAGAIN_KEY_ALIAS") ?: "hiagainytie"
+            keyPassword = System.getenv("HIAGAIN_KEY_PASSWORD") ?: "hiagainytie"
+            storeType = "pkcs12"
+        }
+    }
+
     buildFeatures {
         buildConfig = true
         viewBinding = true
@@ -38,6 +52,7 @@ android {
 
     buildTypes {
         release {
+            signingConfig = signingConfigs.getByName("shared")
             buildConfigField("String", "VERSION_NAME",  "\"${defaultConfig.versionName}\"")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             isMinifyEnabled = true
@@ -45,6 +60,7 @@ android {
         }
         debug {
             buildConfigField("String", "VERSION_NAME",  "\"${defaultConfig.versionName}-debug\"")
+            signingConfig = signingConfigs.getByName("shared")
         }
     }
 

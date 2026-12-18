@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import android.os.Bundle
 import android.util.Log
 import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.edit
 import androidx.preference.*
 import io.github.romanvht.byedpi.R
@@ -71,6 +72,12 @@ class MainSettingsFragment : PreferenceFragmentCompat() {
         findPreferenceNotNull<Preference>("dns_ip_picker")
             .setOnPreferenceClickListener {
                 showDnsDialog()
+                true
+            }
+
+        findPreferenceNotNull<Preference>("update_check")
+            .setOnPreferenceClickListener {
+                (activity as? AppCompatActivity)?.let { UpdateUi.checkNow(it) }
                 true
             }
 

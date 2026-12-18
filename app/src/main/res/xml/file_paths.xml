@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
     <cache-path name="reports" path="reports/" />
+    <!-- загруженные обновления (UpdateUtils): внешний кэш, иначе внутренний -->
+    <external-cache-path name="updates_ext" path="updates/" />
+    <cache-path name="updates" path="updates/" />
 </paths>

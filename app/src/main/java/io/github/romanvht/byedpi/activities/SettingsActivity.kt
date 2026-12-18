@@ -14,11 +14,18 @@ import io.github.romanvht.byedpi.fragments.ByeDpiCMDSettingsFragment
 import io.github.romanvht.byedpi.fragments.ByeDpiUISettingsFragment
 import io.github.romanvht.byedpi.fragments.MainSettingsFragment
 import io.github.romanvht.byedpi.utility.SettingsUtils
+import io.github.romanvht.byedpi.utility.UpdateUi
 import io.github.romanvht.byedpi.utility.SettingsUtils.Section
 import java.io.File
 
 class SettingsActivity : BaseActivity() {
     private var exportSections = Section.entries.toSet()
+
+    override fun onResume() {
+        super.onResume()
+        // вернулись из «Установка неизвестных приложений» — продолжить установку обновления
+        UpdateUi.resumePendingInstall(this)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
