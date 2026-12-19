@@ -107,6 +107,8 @@ object UpdateUtils {
         try {
             c.setRequestProperty("Accept", "application/vnd.github+json")
             val code = c.responseCode
+            if (code == 404) throw IllegalStateException("HTTP 404 — репозиторий $REPO недоступен без входа (приватный?) или в нём нет релизов")
+            if (code == 403) throw IllegalStateException("HTTP 403 — превышен лимит запросов к GitHub API, попробуйте через час")
             if (code != 200) throw IllegalStateException("HTTP $code")
             return c.inputStream.bufferedReader().use { it.readText() }
         } finally {
