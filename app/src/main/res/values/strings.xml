@@ -254,4 +254,6 @@
     <string name="update_check_summary">Скачать и установить новую версию с GitHub</string>
     <string name="update_auto_title">Проверять обновления при запуске</string>
     <string name="update_auto_summary">Не чаще раза в сутки</string>
+    <string name="block_quic_setting">Блокировать QUIC (UDP 443)</string>
+    <string name="block_quic_summary">Рекомендуется. YouTube и браузеры переходят на TCP, где работает обход. QUIC к YouTube ТСПУ замедляет: видео долго стартует и зависает</string>
 </resources>

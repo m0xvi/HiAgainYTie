@@ -43,6 +43,8 @@ class ByeDpiProxyCmdPreferences(val args: Array<String>) : ByeDpiProxyPreference
             val prefix = buildString {
                 if (cmdIp == null) append("--ip $ip ")
                 if (cmdPort == null) append("--port $port ")
+                // QUIC (UDP 443) отбрасывается — YouTube/браузеры уходят на TCP, где работает обход
+                if (preferences.getBoolean("block_quic", true)) append("--drop-quic ")
             }
 
             Log.d("ProxyPref", "Added from settings: $prefix")
@@ -84,6 +86,7 @@ class ByeDpiProxyUIPreferences(val settings: UISettings = UISettings()) : ByeDpi
             if (settings.port != 0) args.add("-p${settings.port}")
             if (settings.maxConnections != 0) args.add("-c${settings.maxConnections}")
             if (settings.bufferSize != 0) args.add("-b${settings.bufferSize}")
+            if (settings.blockQuic) args.add("--drop-quic")
 
             val protocols = buildList {
                 if (settings.desyncHttps) add("t")

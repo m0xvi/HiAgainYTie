@@ -253,4 +253,6 @@
     <string name="update_check_summary">Download and install a new version from GitHub</string>
     <string name="update_auto_title">Check for updates on start</string>
     <string name="update_auto_summary">At most once a day</string>
+    <string name="block_quic_setting">Block QUIC (UDP 443)</string>
+    <string name="block_quic_summary">Recommended. YouTube and browsers fall back to TCP, where the DPI bypass works. Throttled QUIC makes videos start slowly and stall</string>
 </resources>

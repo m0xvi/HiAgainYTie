@@ -55,6 +55,11 @@ object DiagnosticUtils {
                 ))
                 appendLine(value(
                     context,
+                    R.string.block_quic_setting,
+                    state(context, preferences.getBoolean("block_quic", true))
+                ))
+                appendLine(value(
+                    context,
                     R.string.applist_setting,
                     appFilter(context, preferences.getStringNotNull("applist_type", "disable"))
                 ))

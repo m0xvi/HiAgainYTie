@@ -790,6 +790,14 @@ int on_udp_tunnel(struct poolhd *pool, struct eval *val, int et)
                 LOG(LOG_E, "udp parse error\n");
                 return -1;
             }
+            // QUIC (UDP 443) молча отбрасываем: приложения (YouTube/Cronet, Chrome)
+            // переключаются на TCP, где работает обход DPI. QUIC к YouTube ТСПУ душит.
+            if (params.drop_quic && addr.in.sin_port == htons(443)) {
+                if (val->recv_count == n) { // только первый датаграм ассоциации
+                    LOG(LOG_S, "drop quic: fd=%d\n", val->fd);
+                }
+                continue;
+            }
             if (!pair->addr.in.sin_port) {
                 if (params.baddr.sa.sa_family == AF_INET6) {
                     map_fix(&addr, 6);

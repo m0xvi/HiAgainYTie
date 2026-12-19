@@ -103,6 +103,7 @@ object TestReportUtils {
         env["cmd_enabled"] = prefs.getCmdEnable()
         env["dns_ip"] = prefs.getStringNotNull("dns_ip", "")
         env["ipv6_enable"] = prefs.getBoolean("ipv6_enable", false)
+        env["block_quic"] = prefs.getBoolean("block_quic", true)
         return env
     }
 
