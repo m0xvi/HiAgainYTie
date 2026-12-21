@@ -254,4 +254,10 @@
     <string name="update_auto_summary">At most once a day</string>
     <string name="block_quic_setting">Block QUIC (UDP 443)</string>
     <string name="block_quic_summary">Recommended. YouTube and browsers fall back to TCP, where the DPI bypass works. Throttled QUIC makes videos start slowly and stall</string>
+    <string name="penalty_check">Check TSPU penalty</string>
+    <string name="penalty_checking">Checking whether Google addresses respond (TCP without TLS)…</string>
+    <string name="penalty_ok">Google responds over TCP (%1$s).\n\nNo IP block: if YouTube does not work, the cause is the strategy or QUIC — run the strategy test.</string>
+    <string name="penalty_banned">⛔ TSPU penalty: Google addresses do not respond while Russian sites work (%1$s).\n\nThe DPI temporarily blocks Google by IP after it saw YouTube without bypass (direct request, weak strategy, QUIC, app outside VPN). Strategies will not help now.\n\nClose YouTube, wait ~%2$d min and check again. Keep “Block QUIC” and a strong strategy enabled to avoid a new penalty. If it lasts for hours, these are operator whitelists (check on Wi-Fi).</string>
+    <string name="penalty_no_network">Neither Google nor control sites respond (%1$s) — no network or operator whitelists are active.</string>
+    <string name="penalty_recheck">Check again</string>
 </resources>

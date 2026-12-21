@@ -28,10 +28,13 @@ object YoutubeNodeUtils {
     const val LIST_NAME = "Мой узел YouTube"
     const val LOCK_OWNER = "определение узла YouTube"
 
-    /** Стратегии, открывавшие redirector.googlevideo.com в тестах 1.8.0 (Билайн). */
+    /**
+     * Стратегии, стабильно открывавшие YouTube в тестах 2026-12-20/21 (Билайн). Каждая неудача,
+     * где DPI видит SNI googlevideo, приближает «штраф ТСПУ», поэтому кандидатов немного.
+     */
     private val FALLBACK_STRATEGIES = listOf(
-        "-d1 -s1+s -d2+s -s3+s -d6+s -s12+s -d14+s -s20+s -d24+s -s30+s -a1",
-        "-d1 -s1:10:2+s -a1",
+        "-d1 -s1:12:3+s -a1",
+        "-d1 -s1+s -s3+s -s6+s -s9+s -s12+s -s15+s -s20+s -s30+s -a1",
         "-o3 -a1"
     )
 
@@ -131,7 +134,7 @@ object YoutubeNodeUtils {
 
     /**
      * Узнать свой узел. Порядок: через уже запущенный сервис (прокси-порт byedpi слушает и
-     * в режиме VPN) -> напрямую -> временно запустить прокси с текущей стратегией.
+     * в режиме VPN) -> проверка штрафа ТСПУ -> временно запустить прокси с текущей стратегией.
      */
     suspend fun detect(context: Context): NodeInfo = withContext(Dispatchers.IO) {
         val prefs = context.getPreferences()
@@ -153,9 +156,17 @@ object YoutubeNodeUtils {
             errors.add("через сервис: $err")
         }
 
-        val (rawDirect, errDirect) = fetch(null, 6000)
-        if (rawDirect != null && errDirect == null) return@withContext finish(rawDirect, "напрямую")
-        errors.add("напрямую: $errDirect")
+        // Прямой запрос к redirector (SNI googlevideo без обхода) убран: DPI его видит, и ТСПУ
+        // «штрафует» — Google перестаёт отвечать на TCP ~15 мин (тест 2026-12-21).
+        // Если штраф уже действует — узел не определить, и пробовать стратегии бесполезно.
+        val penalty = PenaltyGuard.probe()
+        if (penalty.state == PenaltyGuard.State.BANNED) {
+            errors.add(
+                "штраф ТСПУ: Google не отвечает на TCP (${penalty.summary}). Это не DPI — стратегии " +
+                    "не помогут. Обычно снимается через ~${PenaltyGuard.TYPICAL_MINUTES} мин; не открывайте YouTube и повторите позже"
+            )
+            return@withContext NodeInfo(null, emptyList(), emptyList(), "—", errors.joinToString("; "))
+        }
 
         if (appStatus.first != AppStatus.Running && !ProxyLock.tryAcquire(LOCK_OWNER)) {
             errors.add("прокси занят: ${ProxyLock.holder()}")

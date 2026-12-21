@@ -262,6 +262,30 @@ class MainActivity : BaseActivity() {
         }
     }
 
+    /** Штраф ТСПУ: отвечают ли адреса Google на TCP (без TLS — проверка сама штраф не вызывает). */
+    private fun checkPenalty() {
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(R.string.penalty_check)
+            .setMessage(R.string.penalty_checking)
+            .show()
+        lifecycleScope.launch {
+            val r = PenaltyGuard.probe()
+            if (isFinishing) return@launch
+            dialog.dismiss()
+            val msg = when (r.state) {
+                PenaltyGuard.State.OK -> getString(R.string.penalty_ok, r.summary)
+                PenaltyGuard.State.BANNED -> getString(R.string.penalty_banned, r.summary, PenaltyGuard.TYPICAL_MINUTES)
+                PenaltyGuard.State.NO_NETWORK -> getString(R.string.penalty_no_network, r.summary)
+            }
+            AlertDialog.Builder(this@MainActivity)
+                .setTitle(R.string.penalty_check)
+                .setMessage(msg)
+                .setPositiveButton(android.R.string.ok, null)
+                .setNeutralButton(R.string.penalty_recheck) { _, _ -> checkPenalty() }
+                .show()
+        }
+    }
+
     override fun onCreateOptionsMenu(menu: Menu?): Boolean {
         menuInflater.inflate(R.menu.menu_main, menu)
         return true
@@ -283,6 +307,11 @@ class MainActivity : BaseActivity() {
 
             R.id.action_diagnostics -> {
                 showDiagnostics()
+                true
+            }
+
+            R.id.action_penalty_check -> {
+                checkPenalty()
                 true
             }
 

@@ -256,4 +256,10 @@
     <string name="update_auto_summary">Не чаще раза в сутки</string>
     <string name="block_quic_setting">Блокировать QUIC (UDP 443)</string>
     <string name="block_quic_summary">Рекомендуется. YouTube и браузеры переходят на TCP, где работает обход. QUIC к YouTube ТСПУ замедляет: видео долго стартует и зависает</string>
+    <string name="penalty_check">Проверить штраф ТСПУ</string>
+    <string name="penalty_checking">Проверяю, отвечают ли адреса Google (TCP без TLS)…</string>
+    <string name="penalty_ok">Google отвечает на TCP (%1$s).\n\nIP-блока нет: если YouTube не работает, дело в стратегии или QUIC — запустите «Подбор стратегий».</string>
+    <string name="penalty_banned">⛔ Штраф ТСПУ: адреса Google не отвечают, а российские сайты работают (%1$s).\n\nТСПУ временно блокирует Google по IP после того, как увидел YouTube без обхода (прямой запрос, слабая стратегия, QUIC, приложение вне VPN). Стратегии сейчас не помогут.\n\nЧто делать: закройте YouTube и подождите ~%2$d мин, затем проверьте снова. Держите включённой «Блокировать QUIC» и сильную стратегию, чтобы штраф не повторился. Если штраф не снимается часами — это белые списки оператора (проверьте на Wi-Fi).</string>
+    <string name="penalty_no_network">Не отвечают ни Google, ни контрольные сайты (%1$s) — нет сети или включены белые списки оператора.</string>
+    <string name="penalty_recheck">Проверить снова</string>
 </resources>

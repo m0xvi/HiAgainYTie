@@ -49,8 +49,8 @@
         <SwitchPreference
             android:key="byedpi_proxytest_baseline"
             android:title="Базовый прогон без обхода"
-            android:summary="Сначала DNS (несуществующие хосты исключаются) и проверка без обхода: хосты делятся на заблокированные и «канарейки». Рейтинг считается только по заблокированным, падение канареек = HARMFUL"
-            android:defaultValue="true"
+            android:summary="Проверка без обхода в начале теста. Не рекомендуется: прямые запросы к YouTube вызывают «штраф ТСПУ» — Google перестаёт отвечать ~15 мин. Без неё заблокированные хосты и «канарейки» определяются по итогам прогона"
+            android:defaultValue="false"
             app:iconSpaceReserved="false" />
 
         <SwitchPreference

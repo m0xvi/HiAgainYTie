@@ -275,23 +275,34 @@ class DpiDiagnosticsActivity : BaseActivity() {
 
                 // Фейк-пробы с -t5: с TTL 8 по умолчанию фейки ломали даже незаблокированные хосты.
                 // -S (md5sig) убран: на Android-ядрах без TCP_MD5SIG он рвёт все соединения (тест 1.8.0).
+                // Порядок: сначала сильные пробы, слабые (DPI видит SNI) — в конце. Каждая неудача, где
+                // ТСПУ распознал YouTube-SNI, может вызвать «штраф» — Google перестаёт отвечать на TCP
+                // ~15 мин (тест 2026-12-21: после пробы 1 все следующие пробы «хост недоступен»).
                 val probes = listOf(
-                    Probe("1. Прямой запрос (без обхода, база)", "direct", "-a1"),
-                    Probe("2. Сплит в середине SNI (-s1+sm)", "split_mid", "-s1+sm -a1"),
-                    Probe("3. Перемешивание пакетов (-d1+s -d3+s)", "disorder", "-d1+s -d3+s -a1"),
-                    Probe("4. Оверлап байтов (-o1)", "overlap", "-o1 -a1"),
-                    Probe("5. Реверс хвоста SNI (-o1 -r-5+se)", "tail_rev", "-o1 -r-5+se -a1"),
-                    Probe("6. ТСПУ-профиль (-Qr -o1 -d3+s -r-5+se)", "tspu_best", "-Qr -o1 -d3+s -r-5+se -a1"),
-                    Probe("7. Фейк-SNI gosuslugi.ru, TTL 5", "fake_gosuslugi", "-n \"gosuslugi.ru\" -Qr -f-1 -t5 -a1"),
-                    Probe("8. Фейк-SNI ya.ru, TTL 5", "fake_yaru", "-n \"ya.ru\" -Qr -f-1 -t5 -a1"),
-                    Probe("9. Только OOB (-o3)", "oob_only", "-o3 -a1"),
-                    Probe("10. Топ: -o3 -d7", "top_o3d7", "-o3 -d7 -a1"),
-                    Probe("11. Топ: -o1+s -d3+s", "top_o1d3", "-o1+s -d3+s -a1"),
-                    Probe("12. Топ: -r5+s -s25+s (+ -A)", "top_r5s25", "-r5+s -s25+s -a1 -At,r,s,c -s50 -r5+s -s50+s -a1"),
-                    Probe("13. Топ: -d1 + плотные сплиты SNI", "top_dense", "-d1 -s1+s -s3+s -s6+s -s9+s -s12+s -s15+s -s20+s -s30+s -a1"),
-                    Probe("14. Сетка: -d1 -s1:8:3+s", "grid_d1s8", "-d1 -s1:8:3+s -a1"),
-                    Probe("15. Контроль: прямой запрос (повтор)", "direct_ctrl", "-a1")
+                    Probe("1. Прямой запрос (только канарейки)", "direct", "-a1"),
+                    Probe("2. ТСПУ-профиль (-Qr -o1 -d3+s -r-5+se)", "tspu_best", "-Qr -o1 -d3+s -r-5+se -a1"),
+                    Probe("3. Только OOB (-o3)", "oob_only", "-o3 -a1"),
+                    Probe("4. Топ: -o3 -d7", "top_o3d7", "-o3 -d7 -a1"),
+                    Probe("5. Топ: -d1 + плотные сплиты SNI", "top_dense", "-d1 -s1+s -s3+s -s6+s -s9+s -s12+s -s15+s -s20+s -s30+s -a1"),
+                    Probe("6. Сетка: -d1 -s1:12:3+s", "grid_d1s12", "-d1 -s1:12:3+s -a1"),
+                    Probe("7. Топ: -o1+s -d3+s", "top_o1d3", "-o1+s -d3+s -a1"),
+                    Probe("8. Топ: -r5+s -s25+s (+ -A)", "top_r5s25", "-r5+s -s25+s -a1 -At,r,s,c -s50 -r5+s -s50+s -a1"),
+                    Probe("9. Сетка: -d1 -s1:8:3+s", "grid_d1s8", "-d1 -s1:8:3+s -a1"),
+                    Probe("10. Фейк-SNI gosuslugi.ru, TTL 5", "fake_gosuslugi", "-n \"gosuslugi.ru\" -Qr -f-1 -t5 -a1"),
+                    Probe("11. Фейк-SNI ya.ru, TTL 5", "fake_yaru", "-n \"ya.ru\" -Qr -f-1 -t5 -a1"),
+                    Probe("12. Реверс хвоста SNI (-o1 -r-5+se)", "tail_rev", "-o1 -r-5+se -a1"),
+                    Probe("13. Оверлап байтов (-o1)", "overlap", "-o1 -a1"),
+                    Probe("14. Перемешивание пакетов (-d1+s -d3+s)", "disorder", "-d1+s -d3+s -a1"),
+                    Probe("15. Сплит в середине SNI (-s1+sm)", "split_mid", "-s1+sm -a1"),
+                    Probe("16. Контроль: прямой запрос (только канарейки)", "direct_ctrl", "-a1")
                 )
+                // Прямые запросы — только к кандидатам в канарейки: прямой запрос к YouTube-SNI
+                // гарантированно ловится DPI и вызывает штраф
+                val canaryCandidates = targetHosts.filter { u ->
+                    URL(u).host in setOf("ya.ru", "vk.com", "www.gosuslugi.ru", "gosuslugi.ru")
+                }
+                log("  Прямые запросы отправляются только к ${canaryCandidates.joinToString(", ") { URL(it).host }}: " +
+                    "прямой запрос к YouTube ТСПУ «штрафует» блокировкой Google по IP на ~${PenaltyGuard.TYPICAL_MINUTES} мин")
 
                 stopProxy()
                 // После остановки VPN-сервиса сеть перестраивается — выждать, иначе первые пробы врут
@@ -307,24 +318,40 @@ class DpiDiagnosticsActivity : BaseActivity() {
                     StrategyLinter.lint(probe.command).filter { it.severity != StrategyLinter.Severity.INFO }
                         .forEach { log("  линтер: $it") }
 
-                    if (!startProxyWith(probe.command)) {
-                        log("  [Ошибка запуска прокси]")
-                        continue
-                    }
-                    val warm = siteChecker.warmUp()
-                    if (!warm) log("  (прогрев через прокси не прошёл)")
+                    val isDirect = probe.tag == "direct" || probe.tag == "direct_ctrl"
+                    val sitesForProbe = if (isDirect) canaryCandidates else targetHosts
+                    awaitPenalty("перед пробой ${idx + 1}")
 
-                    val details = siteChecker.checkSitesDetailed(
-                        sites = targetHosts,
-                        requestsCount = 2,
-                        requestTimeout = 5,
-                        concurrentRequests = 4
-                    )
+                    var details: List<SiteCheckUtils.SiteCheckDetail> = emptyList()
+                    var started = true
+                    for (attempt in 0..1) {
+                        if (!startProxyWith(probe.command)) {
+                            log("  [Ошибка запуска прокси]")
+                            started = false
+                            break
+                        }
+                        val warm = siteChecker.warmUp()
+                        if (!warm) log("  (прогрев через прокси не прошёл)")
+
+                        details = siteChecker.checkSitesDetailed(
+                            sites = sitesForProbe,
+                            requestsCount = 2,
+                            requestTimeout = 5,
+                            concurrentRequests = 4
+                        )
+                        val share = PenaltyGuard.unreachShare(details.map { it.errors }, details.sumOf { it.totalCount })
+                        if (attempt == 0 && share >= 0.25 && awaitPenalty("во время пробы ${idx + 1}")) {
+                            log("  ↻ Повтор пробы после снятия штрафа (первая попытка недействительна)")
+                            continue
+                        }
+                        break
+                    }
+                    if (!started) continue
 
                     if (probe.tag == "direct") {
                         canaryHosts = details.filter { it.successCount > 0 }.map { it.site }.toSet()
                         log(
-                            "  База: без обхода открываются ${canaryHosts.size}/${targetHosts.size} хостов" +
+                            "  База: без обхода открываются ${canaryHosts.size}/${sitesForProbe.size} кандидатов" +
                                 (if (canaryHosts.isEmpty()) " — канареек нет, вред стратегий не оценить (проверьте сеть)"
                                 else " — это канарейки: " + canaryHosts.joinToString(", ") { URL(it).host })
                         )
@@ -332,7 +359,7 @@ class DpiDiagnosticsActivity : BaseActivity() {
 
                     probe.success = details.sumOf { it.successCount }
                     probe.total = details.sumOf { it.totalCount }
-                    val blocked = details.filter { it.site !in canaryHosts }
+                    val blocked = details.filter { it.site !in canaryHosts && !isDirect }
                     val canary = details.filter { it.site in canaryHosts }
                     probe.blockedOk = blocked.sumOf { it.successCount }
                     probe.blockedTotal = blocked.sumOf { it.totalCount }
@@ -388,6 +415,7 @@ class DpiDiagnosticsActivity : BaseActivity() {
                 updateStatus("3/5: Замер скорости для ${candidates.size} лучших проб…")
                 log("\n--- [3/5] Замер скорости (каждый URL отдельно, окно 5 с от первого байта) ---")
                 if (candidates.isEmpty()) log("Нет проб, открывающих заблокированные хосты без вреда — замер пропущен")
+                if (candidates.isNotEmpty()) awaitPenalty("перед замером скорости")
 
                 for (probe in candidates) {
                     if (!isActive) break
@@ -421,8 +449,10 @@ class DpiDiagnosticsActivity : BaseActivity() {
                 // ================= ЭТАП 5: СВОЙ УЗЕЛ YOUTUBE =================
                 updateStatus("5/5: Определение своего узла YouTube…")
                 log("\n--- [5/5] Свой узел YouTube (redirector report_mapping) ---")
-                var info = YoutubeNodeUtils.fetchInfo(null, "напрямую", 6000)
-                if (!info.isOk && synthesizedStrategy.isNotBlank() && isActive) {
+                // Без прямого запроса к redirector: он вызывает штраф ТСПУ
+                awaitPenalty("перед определением узла")
+                var info = YoutubeNodeUtils.NodeInfo(null, emptyList(), emptyList(), "—", "нет рабочей стратегии")
+                if (synthesizedStrategy.isNotBlank() && isActive) {
                     if (startProxyWith(synthesizedStrategy)) {
                         info = YoutubeNodeUtils.fetchInfo(socks, "прокси с выбранной стратегией", 7000)
                     }
@@ -511,6 +541,22 @@ class DpiDiagnosticsActivity : BaseActivity() {
 
     // Пороги под мобильную сеть: нормальная скорость YouTube-потока на 4G/5G — десятки Мбит/с,
     // всё ниже ~5 Мбит/с означает удушение (360p/480p), а не «медленный канал».
+    /** Штраф ТСПУ: Google не отвечает на TCP SYN. Ждём снятия; true — штраф был. */
+    private suspend fun awaitPenalty(context: String): Boolean {
+        val first = PenaltyGuard.probe()
+        if (first.state != PenaltyGuard.State.BANNED) return false
+        val t0 = System.currentTimeMillis()
+        log("  ⛔ Штраф ТСПУ ($context): Google не отвечает на TCP SYN (${first.summary}).")
+        log("     Это не DPI: ТСПУ временно блокирует адреса Google после того, как увидел YouTube-SNI " +
+            "(прямой запрос, слабая стратегия, QUIC). Жду снятия (обычно ~${PenaltyGuard.TYPICAL_MINUTES} мин)…")
+        val lifted = PenaltyGuard.waitUntilLifted { elapsed, r ->
+            updateStatus("⏸ Штраф ТСПУ: Google не отвечает (${r.summary}) · прошло ${PenaltyGuard.minutes(elapsed)} мин из ~${PenaltyGuard.TYPICAL_MINUTES}")
+        }
+        val waited = PenaltyGuard.minutes(System.currentTimeMillis() - t0)
+        log(if (lifted) "  ✓ Штраф снят через $waited мин" else "  ✗ Штраф не снят за $waited мин — возможно, белые списки оператора")
+        return true
+    }
+
     private fun getQualityBadge(speedMbps: Double): String {
         return when {
             speedMbps >= 25.0 -> "4K / 1440p Ultra HD 🚀"

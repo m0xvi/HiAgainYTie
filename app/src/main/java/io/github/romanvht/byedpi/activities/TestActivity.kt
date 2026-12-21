@@ -36,6 +36,7 @@ import io.github.romanvht.byedpi.utility.StrategyLinter
 import io.github.romanvht.byedpi.utility.TestReportUtils
 import io.github.romanvht.byedpi.utility.YoutubeNodeUtils
 import io.github.romanvht.byedpi.utility.ProxyLock
+import io.github.romanvht.byedpi.utility.PenaltyGuard
 import io.github.romanvht.byedpi.utility.getCmdEnable
 import io.github.romanvht.byedpi.utility.getIntStringNotNull
 import io.github.romanvht.byedpi.utility.getLongStringNotNull
@@ -87,7 +88,9 @@ class TestActivity : BaseActivity() {
         /** заблокированные хосты, не открывшиеся ни одной стратегией (исключены из знаменателя) */
         var unreachable: List<String> = emptyList(),
         /** предупреждения о корректности прогона (подмена настроек, сеть, «ничего не открылось») */
-        var warnings: List<String> = emptyList()
+        var warnings: List<String> = emptyList(),
+        /** «штрафы ТСПУ»: периоды, когда Google не отвечал на TCP SYN (см. PenaltyGuard) */
+        var penalties: List<String> = emptyList()
     )
 
     private var meta = TestMeta()
@@ -288,6 +291,15 @@ class TestActivity : BaseActivity() {
      * пользователь менял сам, не трогаем.
      */
     private fun migrateTestDefaults() {
+        // 1.8.6: базовый прогон без обхода по умолчанию выключен — прямые запросы к YouTube-SNI
+        // вызывают «штраф ТСПУ» (Google не отвечает ~15 мин) и портят весь последующий тест.
+        // Классы хостов определяются по итогам прогона (posthocClassify).
+        if (!prefs.getBoolean(KEY_DEFAULTS_V3, false)) {
+            prefs.edit(commit = true) {
+                putBoolean("byedpi_proxytest_baseline", false)
+                putBoolean(KEY_DEFAULTS_V3, true)
+            }
+        }
         if (prefs.getBoolean(KEY_DEFAULTS_V2, false)) return
         prefs.edit(commit = true) {
             fun upgrade(key: String, old: String, new: String) {
@@ -429,7 +441,7 @@ class TestActivity : BaseActivity() {
             return
         }
 
-        val baselineEnabled = prefs.getBoolean("byedpi_proxytest_baseline", true)
+        val baselineEnabled = prefs.getBoolean("byedpi_proxytest_baseline", false)
         val shuffle = prefs.getBoolean("byedpi_proxytest_shuffle", true)
         // Проверка из истории: только выбранные стратегии (база без обхода остаётся — она нужна
         // для классов хостов и вердиктов), без контрольных проб и финальной перепроверки
@@ -653,6 +665,8 @@ class TestActivity : BaseActivity() {
         delaySec: Int,
         warmupUrl: String?
     ): Boolean {
+        // Штраф ТСПУ уже действует — ждём его снятия, иначе стратегия получит «Host unreachable»
+        awaitPenalty("перед «${strategy.command}»")
         if (isProxyRunning()) {
             ServiceManager.stop(this@TestActivity)
             waitForProxyStatus(AppStatus.Halted)
@@ -672,44 +686,65 @@ class TestActivity : BaseActivity() {
         delay(delaySec * 500L)
 
         strategy.runOrder = ++runCounter
-        strategy.startedAt = System.currentTimeMillis()
-        Log.i(RUN_TAG, "=== run #${strategy.runOrder} [${strategy.kindOrDefault}] ${strategy.command}")
-        strategy.warmupOk = if (warmupUrl != null) siteChecker.warmUp(warmupUrl, 3) else siteChecker.warmUp()
-        strategy.totalRequests = testSites.size * requestsCount
-
-        withContext(Dispatchers.Main) {
-            strategyAdapter.notifyStrategyChanged(strategy)
-        }
-
-        val start = System.currentTimeMillis()
-        siteChecker.checkSitesDetailed(
-            sites = testSites,
-            requestsCount = requestsCount,
-            requestTimeout = requestTimeout,
-            concurrentRequests = requestLimit,
-            onSiteChecked = { d ->
-                val sr = SiteResult(
-                    site = d.site,
-                    successCount = d.successCount,
-                    totalCount = d.totalCount,
-                    hostClass = hostInfos[d.site]?.hostClass,
-                    avgTtfbMs = d.avgTtfbMs,
-                    avgTotalMs = d.avgTotalMs,
-                    medianMs = d.medianMs,
-                    errors = d.errors.ifEmpty { null },
-                    lastHttpCode = d.lastHttpCode,
-                    attempts = d.attempts
-                )
-                lifecycleScope.launch(Dispatchers.Main) {
-                    strategy.currentProgress += d.totalCount
-                    strategy.successCount += d.successCount
-                    strategy.siteResults.add(sr)
-
+        for (attempt in 0..1) {
+            if (attempt > 0) {
+                // Перепроверка после штрафа: результаты первой попытки недействительны
+                withContext(Dispatchers.Main) {
+                    strategy.currentProgress = 0
+                    strategy.successCount = 0
+                    strategy.siteResults.clear()
                     strategyAdapter.notifyStrategyChanged(strategy)
                 }
             }
-        )
-        strategy.durationMs = System.currentTimeMillis() - start
+            strategy.startedAt = System.currentTimeMillis()
+            Log.i(RUN_TAG, "=== run #${strategy.runOrder} [${strategy.kindOrDefault}] ${strategy.command}" + if (attempt > 0) " (повтор после штрафа)" else "")
+            strategy.warmupOk = if (warmupUrl != null) siteChecker.warmUp(warmupUrl, 3) else siteChecker.warmUp()
+            strategy.totalRequests = testSites.size * requestsCount
+
+            withContext(Dispatchers.Main) {
+                strategyAdapter.notifyStrategyChanged(strategy)
+            }
+
+            val start = System.currentTimeMillis()
+            val details = siteChecker.checkSitesDetailed(
+                sites = testSites,
+                requestsCount = requestsCount,
+                requestTimeout = requestTimeout,
+                concurrentRequests = requestLimit,
+                onSiteChecked = { d ->
+                    val sr = SiteResult(
+                        site = d.site,
+                        successCount = d.successCount,
+                        totalCount = d.totalCount,
+                        hostClass = hostInfos[d.site]?.hostClass,
+                        avgTtfbMs = d.avgTtfbMs,
+                        avgTotalMs = d.avgTotalMs,
+                        medianMs = d.medianMs,
+                        errors = d.errors.ifEmpty { null },
+                        lastHttpCode = d.lastHttpCode,
+                        attempts = d.attempts
+                    )
+                    lifecycleScope.launch(Dispatchers.Main) {
+                        strategy.currentProgress += d.totalCount
+                        strategy.successCount += d.successCount
+                        strategy.siteResults.add(sr)
+
+                        strategyAdapter.notifyStrategyChanged(strategy)
+                    }
+                }
+            )
+            strategy.durationMs = System.currentTimeMillis() - start
+
+            // Много «Host unreachable» = возможно, штраф ТСПУ начался посреди прогона:
+            // ждём снятия и перепроверяем стратегию один раз
+            val share = PenaltyGuard.unreachShare(details.map { it.errors }, details.sumOf { it.totalCount })
+            if (attempt == 0 && share >= 0.25 &&
+                awaitPenalty("во время «${strategy.command}» (unreach ${(share * 100).roundToInt()}%)")
+            ) {
+                continue
+            }
+            break
+        }
 
         // Настройки могли подменить посреди прогона (в 1.8.1 — определение узла YouTube):
         // тогда прокси работал не с этой стратегией, а результат недействителен
@@ -741,6 +776,39 @@ class TestActivity : BaseActivity() {
         }
 
         delay(delaySec * 500L)
+        return true
+    }
+
+    /**
+     * Проверка «штрафа ТСПУ» (Google не отвечает на TCP SYN). Если штраф есть — ждём снятия
+     * с обратным отсчётом в статусе. true — штраф был (результаты во время него недействительны).
+     */
+    private suspend fun awaitPenalty(context: String): Boolean {
+        val first = PenaltyGuard.probe()
+        if (first.state != PenaltyGuard.State.BANNED) return false
+        val t0 = System.currentTimeMillis()
+        val clock = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US)
+        Log.w(RUN_TAG, "=== penalty detected $context: ${first.summary}")
+        val lifted = PenaltyGuard.waitUntilLifted { elapsed, r ->
+            setProgress(
+                "⏸ Штраф ТСПУ: Google не отвечает на TCP (${r.summary}).\n" +
+                    "Обычно снимается через ~${PenaltyGuard.TYPICAL_MINUTES} мин, прошло ${PenaltyGuard.minutes(elapsed)} мин. " +
+                    "Тест продолжится сам — не открывайте YouTube"
+            )
+        }
+        val waited = System.currentTimeMillis() - t0
+        val note = "${clock.format(java.util.Date(t0))} $context: " +
+            (if (lifted) "штраф снят через ${PenaltyGuard.minutes(waited)} мин" else "не снят за ${PenaltyGuard.minutes(waited)} мин")
+        Log.w(RUN_TAG, "=== penalty end: $note")
+        withContext(Dispatchers.Main) {
+            meta.penalties = meta.penalties + note
+            if (!lifted && meta.warnings.none { it.startsWith("⛔") }) {
+                meta.warnings = meta.warnings + (
+                    "⛔ Google недоступен по IP дольше 20 мин: это не DPI, стратегии не помогут. " +
+                        "Возможны белые списки мобильного оператора — проверьте на Wi-Fi"
+                    )
+            }
+        }
         return true
     }
 
@@ -930,6 +998,9 @@ class TestActivity : BaseActivity() {
             if (meta.skipped.isNotEmpty()) append("\nПропущено по линтеру: ${meta.skipped.size}")
             meta.drift?.let { append("\n").append(it) }
             meta.warnings.forEach { append("\n").append(it) }
+            if (meta.penalties.isNotEmpty()) {
+                append("\n⏸ Штрафы ТСПУ (Google не отвечал, стратегии перепроверены): ").append(meta.penalties.joinToString("; "))
+            }
             if (meta.unreachable.isNotEmpty()) {
                 append("\nНе открылись ни разу: ").append(meta.unreachable.joinToString("; "))
             }
@@ -1126,6 +1197,7 @@ class TestActivity : BaseActivity() {
         if (meta.duplicates.isNotEmpty()) sb.appendLine("# duplicates skipped: " + meta.duplicates.joinToString(" | "))
         if (meta.skipped.isNotEmpty()) sb.appendLine("# lint skipped: " + meta.skipped.joinToString(" | "))
         meta.drift?.let { sb.appendLine("# drift: $it") }
+        if (meta.penalties.isNotEmpty()) sb.appendLine("# penalties: ${meta.penalties.joinToString("; ")}")
         meta.warnings.forEach { sb.appendLine("# warning: $it") }
         if (meta.unreachable.isNotEmpty()) sb.appendLine("# never opened: " + meta.unreachable.joinToString("; "))
         sb.appendLine("-------------")
@@ -1183,6 +1255,7 @@ class TestActivity : BaseActivity() {
             "finished" to if (meta.finishedAt > 0) TestReportUtils.iso(meta.finishedAt) else null,
             "baseline_canary_rate" to baselineCanaryRate,
             "drift" to meta.drift,
+            "penalties" to meta.penalties,
             "never_opened" to meta.unreachable,
             "warnings" to meta.warnings,
             "environment_at_share" to try {
@@ -1288,7 +1361,7 @@ class TestActivity : BaseActivity() {
                 "Загрузить $count стратегий в «Свой список стратегий»? Что проверяем: число частей нарезки " +
                     "при -d1, роль -d1, OOB только для googlevideo (-H) и -A с -T3.\n\n" +
                     "Рекомендуемые настройки: 3 запроса на хост, таймаут 6 с, 8 параллельных запросов, " +
-                    "пауза 2 с, базовый прогон, перемешивание, контроль, финал топ-5.\n\n" +
+                    "пауза 2 с, без базового прогона (он вызывает штраф ТСПУ), перемешивание, контроль, финал топ-5.\n\n" +
                     "После загрузки откроется поиск ВАШЕГО узла YouTube — добавьте его в проверку: " +
                     "в прошлом тесте один узел Билайна (sn-8ph2xajvh) открывался только с OOB."
             )
@@ -1300,7 +1373,7 @@ class TestActivity : BaseActivity() {
                     putString("byedpi_proxytest_timeout", "6")
                     putString("byedpi_proxytest_limit", "8")
                     putString("byedpi_proxytest_delay", "2")
-                    putBoolean("byedpi_proxytest_baseline", true)
+                    putBoolean("byedpi_proxytest_baseline", false)
                     putBoolean("byedpi_proxytest_shuffle", true)
                     putBoolean("byedpi_proxytest_controls", true)
                     putString("byedpi_proxytest_final_top", "5")
@@ -1368,6 +1441,7 @@ class TestActivity : BaseActivity() {
         private const val KEY_SAVED_CMD_ENABLE = "proxytest_saved_cmd_enable"
         private const val KEY_HAS_SAVED = "proxytest_has_saved"
         private const val KEY_DEFAULTS_V2 = "proxytest_defaults_v2"
+        private const val KEY_DEFAULTS_V3 = "proxytest_defaults_v3"
         private const val RUN_TAG = "TestRun"
         private val WARMUP_PREFERRED = listOf("ya.ru", "vk.com", "googleapis.com", "mail.ru")
         private val WARMUP_AVOID = setOf("gosuslugi.ru", "rutube.ru", "sberbank.ru")
